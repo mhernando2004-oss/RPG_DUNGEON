@@ -1,0 +1,15 @@
+{
+  "name": "torre-cien-pisos-servidor",
+  "version": "0.1.0",
+  "description": "Servidor multijugador de La Torre de los Cien Pisos (Node.js + Socket.IO). Sirve también el juego.",
+  "main": "servidor.js",
+  "scripts": {
+    "start": "node servidor.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "license": "MIT"
+}
