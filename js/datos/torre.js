@@ -12,13 +12,13 @@
    ===================================================================== */
 const TORRE = {
   pisosDisponibles: 10,       // el piso 11 y siguientes aún están sellados
-  escaladoPorPiso: 0.2,       // +20% de estadísticas enemigas por piso
+  escaladoPorPiso: 0.38,      // +38% de estadísticas enemigas por piso
   escaladoXP: 0.35,           // +35% de XP y oro por piso
   jefes: { 10: 'caballero_sin_rostro' },
-  gruposPorPiso: (piso) => Math.min(4, 2 + Math.floor(piso / 3)),
-  tamanoMaxGrupo: (piso) => Math.min(3, 1 + Math.ceil(piso / 3)),
+  gruposPorPiso: (piso) => Math.min(6, 3 + Math.floor(piso / 2)),
+  tamanoMaxGrupo: (piso) => Math.min(5, 2 + Math.ceil(piso / 3)),
   probCofre: 0.65,
-  probMimico: 0.18,           // probabilidad de que un cofre sea un mímico (desde el piso 3)
+  probMimico: 0.3,            // probabilidad de que un cofre sea un mímico (desde el piso 3)
 
   /** Colores y nombre de cada tramo de la Torre */
   temas: [

@@ -296,7 +296,7 @@ const Accion = {
     if (!it) { Notificaciones.mostrar(tipo === 'vida' ? 'No te quedan pociones de vida' : 'No te quedan pociones de maná', 'aviso'); Audio.sonido('error'); return; }
     const e = Items.base(it).efecto;
     Inventario.quitar(it.uid, 1);
-    j.cdPocion = 0.8;
+    j.cdPocion = COMBATE.ENFRIAMIENTO_POCION;
     if (e.curar) { const c = Math.min(e.curar, t.vida - jd.vida); jd.vida += c; Superpuesto.numero(j.x, j.y - 22, '+' + Math.round(c), 'cura'); }
     if (e.mana) { const c = Math.min(e.mana, t.mana - jd.mana); jd.mana += c; Superpuesto.numero(j.x, j.y - 22, '+' + Math.round(c), 'mana'); }
     this.chispas(j.x, j.y - 8, e.mana ? '#8fd3ff' : '#7dffa0', 10, -30);
@@ -309,16 +309,19 @@ const Accion = {
   /** Las 4 habilidades activas aprendidas, en el orden del árbol */
   barra() {
     const jd = Juego.datos.jugador;
-    return Object.keys(HABILIDADES)
-      .filter(id => HABILIDADES[id].clase === jd.clase && HABILIDADES[id].tipo === 'activa' && (jd.habilidades[id] || 0) > 0)
-      .slice(0, 4);
+    return Object.keys(HABILIDADES).filter(id => HABILIDADES[id].clase === jd.clase && HABILIDADES[id].tipo === 'activa').slice(0, 4);
   },
+  aprendida(id) { return (Juego.datos.jugador.habilidades[id] || 0) > 0; },
 
   usarHabilidad(ranura) {
     const j = Mundo.jugador, jd = Juego.datos.jugador;
     const id = this.barra()[ranura];
-    if (!id) { Notificaciones.mostrar('Aprende habilidades con Kael, el entrenador del Claro', 'info'); return; }
+    if (!id) return;
     const h = HABILIDADES[id], rt = HABILIDADES_RT[id];
+    if (!this.aprendida(id)) {
+      if (Juego.t - this._avisoMana > 1.2) { Notificaciones.mostrar(h.nombre + ': se aprende a nivel ' + h.requiere.nivel + ' (tecla K)', 'info'); this._avisoMana = Juego.t; }
+      Audio.sonido('error'); return;
+    }
     if (j.cdHab[id] > 0 || j.esquiva) { Audio.sonido('error'); return; }
     const nivel = Progresion.nivelHabilidad(id);
     const coste = Progresion.valor(h.coste, nivel);
@@ -698,11 +701,11 @@ const Accion = {
     Bestiario.derrotado(e.id);
     Eventos.emitir('enemigoDerrotado', { id: e.id, piso, jefe: e.jefe });
     const f = d.sinEscalado ? 1 : 1 + TORRE.escaladoXP * (piso - 1);
-    const xp = Math.round(d.xp * f);
+    const xp = Math.round(d.xp * f * (e.elite ? COMBATE.ELITE.xp : 1));
     Progresion.ganarXP(xp);
     Superpuesto.numero(e.cx, e.cy - 18, '+' + xp + ' XP', 'xp');
     // Botín al suelo
-    const suerte = jd.buffs.reduce((s, b) => s * (b.botin || 1), 1);
+    const suerte = jd.buffs.reduce((s, b) => s * (b.botin || 1), 1) * (e.elite ? COMBATE.ELITE.botin : 1);
     const oro = Math.round(Util.aleatorioEntero(d.oro[0], d.oro[1]) * f);
     const monedas = Math.min(5, 1 + Math.floor(oro / 12));
     for (let i = 0; i < monedas; i++) this.soltar(e.x, e.y, { oro: Math.round(oro / monedas) + (i === 0 ? oro % monedas : 0) });

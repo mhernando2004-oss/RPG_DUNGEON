@@ -75,9 +75,9 @@ const PersonajeUI = {
 const HabilidadesUI = {
   enEntrenador: false,
 
-  abrir(enEntrenador = false) {
-    this.enEntrenador = enEntrenador;
-    Ventana.abrir({ id: 'habilidades', titulo: enEntrenador ? 'Entrenamiento con Kael' : 'Habilidades', render: (c) => this.render(c) });
+  abrir(conKael = false) {
+    this.enEntrenador = true;   // se pueden aprender y mejorar desde cualquier sitio (tecla K)
+    Ventana.abrir({ id: 'habilidades', titulo: conKael ? 'Entrenamiento con Kael' : 'Habilidades (aprende y mejora con tus puntos)', render: (c) => this.render(c) });
   },
 
   render(cuerpo) {

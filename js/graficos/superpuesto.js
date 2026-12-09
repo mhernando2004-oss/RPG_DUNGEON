@@ -84,11 +84,15 @@ const Superpuesto = {
 
     // Barras de vida de los monstruos (cuando están en combate y heridos)
     for (const e of Mundo.mapa.enemigos) {
-      if (!e.vivo || e.jefe || (!e.agro && e.vida >= e.max)) continue;
-      if (e.vida >= e.max && Juego.t - e.ultimoGolpe > 3) continue;
+      if (!e.vivo || e.jefe) continue;
+      if (!e.elite && ((!e.agro && e.vida >= e.max) || (e.vida >= e.max && Juego.t - e.ultimoGolpe > 3))) continue;
       const p = this.aLienzo(e.x, e.y - e.tam - 5 - e.z);
-      const w = Math.round(18 * esc), h = Math.max(3, Math.round(1.8 * esc));
+      const w = Math.round((e.elite ? 24 : 18) * esc), h = Math.max(3, Math.round(1.8 * esc));
       this.barra(ctx, p.x - w / 2, p.y, w, h, e.vida / e.max, e.estados);
+      if (e.elite) {
+        ctx.font = `700 ${Math.round(base * 0.8)}px 'Pixelify Sans', monospace`;
+        this.textoBorde(ctx, '★ Élite', p.x, p.y - Math.round(esc * 3), '#ff6b6b', '#2a0a10', Math.max(2, esc * 0.6));
+      }
     }
 
     // Nombres y vida de los compañeros en línea

@@ -50,7 +50,9 @@ const Torre = {
       for (let i = 0; i < n; i++) {
         const a = i / n * Math.PI * 2 + Math.random();
         const r = n === 1 ? 0 : 0.6 + Math.random() * 0.5;
-        enemigos.push({ id: this.enemigoAleatorio(piso), x: s.x + 0.5 + Math.cos(a) * r, y: s.y + 0.8 + Math.sin(a) * r * 0.7 });
+        const E = COMBATE.ELITE;
+        const elite = piso >= E.desdePiso && Math.random() < E.prob + E.probPorPiso * (piso - E.desdePiso);
+        enemigos.push({ id: this.enemigoAleatorio(piso), x: s.x + 0.5 + Math.cos(a) * r, y: s.y + 0.8 + Math.sin(a) * r * 0.7, elite });
       }
     }
     // Cofres (algunos son mímicos)

@@ -135,8 +135,8 @@ const Juego = {
     this.tiempoReloj -= dt;
     if (this.tiempoReloj <= 0) {
       this.tiempoReloj = 0.5; HUD.actualizarReloj();
-      // Enlace con ?sala=CODIGO: se entra en la sala cuando ya se puede jugar
-      if (this.estado === 'mundo' && this.datos && this.datos.flags.registrado && !this.bloqueos.size) RedUI.autoUnirse();
+      // Mundo compartido: en cuanto se puede jugar, se entra solo (y se reconecta si se cae)
+      if (this.estado === 'mundo' && this.datos && this.datos.flags.registrado) Red.mantenerMundo();
     }
 
     // Autoguardado
@@ -231,6 +231,8 @@ const Juego = {
     def(j, 'puntosAtributo', 0);
     def(j, 'puntosHabilidad', Math.max(0, j.nivel - 1));
     def(j, 'habilidades', {});
+    // Todas las clases empiezan con su primera habilidad activa aprendida
+    for (const [id, h] of Object.entries(HABILIDADES)) if (h.inicial && h.clase === j.clase && !j.habilidades[id]) j.habilidades[id] = 1;
     def(j, 'buffs', []);
     // Elixires: antes duraban "combates", ahora segundos
     for (const b of j.buffs) if (b.restante === undefined) { b.restante = (b.restantes || 1) * 45; delete b.restantes; }

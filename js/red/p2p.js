@@ -13,7 +13,7 @@
    ===================================================================== */
 const P2P = {
   PREFIJO: 'torre100pisos-',
-  MAX_JUGADORES: 4,
+  MAX_JUGADORES: 8,
   LETRAS: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
 
   /** Opciones de PeerJS. Por defecto, la nube gratuita de PeerJS.
@@ -24,6 +24,14 @@ const P2P = {
     if (!propio) return { debug: 0 };
     const [host, puerto] = propio.split(':');
     return { host, port: +(puerto || 443), path: '/', secure: location.protocol === 'https:' && host !== 'localhost', debug: 0 };
+  },
+
+  /** Identificador del mundo compartido: uno por cada web donde esté publicado el juego */
+  idMundo() {
+    const texto = location.origin + location.pathname.replace(/index\.html$/, '');
+    let h = 5381;
+    for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0;
+    return this.PREFIJO + 'mundo-' + h.toString(36);
   },
 
   codigo() { return Array.from({ length: 5 }, () => this.LETRAS[Math.floor(Math.random() * this.LETRAS.length)]).join(''); },
@@ -124,16 +132,25 @@ class SocketP2P {
   disparar(ev, d) { for (const fn of [...(this.oyentes[ev] || [])]) fn(d); }
 
   /** Crea la sala: este navegador hace de servidor */
-  static async crearAnfitrion() {
+  /**
+   * Hace de anfitrión. Con 'idFijo' (el mundo compartido) solo lo consigue el primero
+   * en llegar; si ya hay otro, falla con e.type === 'unavailable-id'.
+   */
+  static async crearAnfitrion(idFijo) {
     const s = new SocketP2P();
     s.modo = 'anfitrion';
-    for (let intento = 0; intento < 4; intento++) {
-      const codigo = P2P.codigo();
-      try {
-        s.peer = await SocketP2P.abrirPeer(P2P.PREFIJO + codigo);
-        s.codigo = codigo;
-        break;
-      } catch (e) { if (!e || e.type !== 'unavailable-id') throw new Error(P2P.traducirError(e)); }
+    if (idFijo) {
+      s.peer = await SocketP2P.abrirPeer(idFijo);   // el error 'unavailable-id' sube tal cual
+      s.codigo = 'MUNDO';
+    } else {
+      for (let intento = 0; intento < 4; intento++) {
+        const codigo = P2P.codigo();
+        try {
+          s.peer = await SocketP2P.abrirPeer(P2P.PREFIJO + codigo);
+          s.codigo = codigo;
+          break;
+        } catch (e) { if (!e || e.type !== 'unavailable-id') throw new Error(P2P.traducirError(e)); }
+      }
     }
     if (!s.peer) throw new Error('No se pudo crear la sala, inténtalo otra vez.');
     s.id = s.peer.id;
@@ -143,6 +160,8 @@ class SocketP2P {
     s.peer.on('connection', (conn) => {
       conn.on('data', (m) => {
         if (!m || !m.t) return;
+        if (s.ultimoDe) s.ultimoDe.set(conn.peer, Date.now());
+        if (m.t === '_latido') return;
         const responder = m.a ? (r) => { if (conn.open) conn.send({ t: '_ack', a: m.a, d: r }); } : null;
         if (m.t === 'unirse') {
           const r = s.sala.entrar(conn.peer, m.d && m.d.perfil, (ev, d) => { if (conn.open) conn.send({ t: ev, d }); });
@@ -155,29 +174,49 @@ class SocketP2P {
       conn.on('close', () => s.sala.salir(conn.peer));
       conn.on('error', () => s.sala.salir(conn.peer));
     });
-    s.peer.on('disconnected', () => { try { s.peer.reconnect(); } catch (e) { /* nada */ } });
+    s.peer.on('disconnected', () => { try { if (!s.peer.destroyed) s.peer.reconnect(); } catch (e) { /* nada */ } });
+    // Latido: cada 2 s (funciona aunque la pestaña esté en segundo plano)
+    s.ultimoDe = new Map();
+    s.latido = setInterval(() => {
+      const ahora = Date.now();
+      for (const conns of Object.values(s.peer.connections || {})) for (const c of conns) {
+        if (!c.open) continue;
+        c.send({ t: '_latido' });
+        const ult = s.ultimoDe.get(c.peer) || ahora;
+        if (!s.ultimoDe.has(c.peer)) s.ultimoDe.set(c.peer, ahora);
+        if (ahora - ult > 12000) { s.ultimoDe.delete(c.peer); c.close(); s.sala.salir(c.peer); }
+      }
+    }, 2000);
     return s;
   }
 
   /** Se une a la sala de otro jugador */
-  static async conectarInvitado(codigo) {
+  static async conectarInvitado(codigo, idCompleto) {
     const s = new SocketP2P();
     s.modo = 'invitado';
     try { s.peer = await SocketP2P.abrirPeer(); } catch (e) { throw new Error(P2P.traducirError(e)); }
     s.id = s.peer.id;
     s.conn = await new Promise((ok, mal) => {
-      const conn = s.peer.connect(P2P.PREFIJO + codigo, { reliable: true, serialization: 'json' });
+      const conn = s.peer.connect(idCompleto || P2P.PREFIJO + codigo, { reliable: true, serialization: 'json' });
       const t = setTimeout(() => mal(new Error('El anfitrión no responde. ¿Tiene el juego abierto?')), 12000);
       conn.on('open', () => { clearTimeout(t); ok(conn); });
-      s.peer.on('error', (e) => { clearTimeout(t); mal(new Error(P2P.traducirError(e))); });
+      s.peer.on('error', (e) => { clearTimeout(t); s.peer.destroy(); mal(new Error(P2P.traducirError(e))); });
     });
     s.connected = true;
+    s.ultimo = Date.now();
+    s.latido = setInterval(() => {
+      if (!s.connected) return;
+      if (s.conn.open) s.conn.send({ t: '_latido' });
+      if (Date.now() - s.ultimo > 6000) { s.connected = false; try { s.conn.close(); } catch (e) { /* nada */ } s.disparar('disconnect'); }
+    }, 1000);
     s.conn.on('data', (m) => {
       if (!m || !m.t) return;
+      s.ultimo = Date.now();
+      if (m.t === '_latido') return;
       if (m.t === '_ack') { const f = s.pendientes[m.a]; delete s.pendientes[m.a]; f && f(m.d); return; }
       s.disparar(m.t, m.d);
     });
-    s.conn.on('close', () => { s.connected = false; s.disparar('disconnect'); });
+    s.conn.on('close', () => { if (!s.connected) return; s.connected = false; s.disparar('disconnect'); });
     return s;
   }
 
@@ -210,6 +249,7 @@ class SocketP2P {
 
   disconnect() {
     this.connected = false;
+    clearInterval(this.latido);
     try {
       if (this.modo === 'anfitrion') for (const c of Object.values(this.peer.connections || {}).flat()) c.close();
       else if (this.conn) this.conn.close();

@@ -1,13 +1,13 @@
-# La Torre de los Cien Pisos · v0.1.1
+# La Torre de los Cien Pisos · v0.2.0
 
 RPG de acción en HTML, CSS y JavaScript (Canvas 2D), sin librerías ni imágenes:
 todo el pixel art, los iconos, la música y los sonidos se generan con código.
-Incluye modo en línea para hasta 4 jugadores **sin servidor**: se publica en GitHub Pages y se pasa un enlace.
+Incluye un **mundo en línea compartido sin servidor** (hasta 8 jugadores): se publica en GitHub Pages y todos los que abren el enlace juegan juntos.
 
 ## Cómo jugar
 - **Solo:** abre `index.html` en el navegador (doble clic).
-- **Con amigos:** publica el juego en GitHub Pages (guía paso a paso en `PUBLICAR-EN-GITHUB.md`),
-  pulsa **O → Crear sala → Copiar enlace** y pásaselo. Tu amigo entra y aparece donde estés tú.
+- **Con amigos:** publica el juego en GitHub Pages (guía paso a paso en `PUBLICAR-EN-GITHUB.md`) y pásales la dirección.
+  Al abrirla entran solos en tu mismo mundo; sin salas ni códigos.
 - Opcional: servidor propio con Node.js en la carpeta `servidor/` (mira `servidor/LEEME.md`).
 
 Al abrir sale la pantalla de carga. La primera vez se crea el personaje y se aparece en el Gremio;
@@ -22,7 +22,7 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Poción de vida / maná | Q / R | Botón de poción |
 | Hablar, abrir, avanzar diálogos | E o Intro (Espacio fuera de la Torre) | Botón A / tocar la caja |
 | Inventario · Personaje · Habilidades · Misiones · Bestiario | I · C · K · J · B | Botones del HUD |
-| Jugar en línea | O | Botón del HUD |
+| Mundo en línea (quién hay, «Ir con él», jugar sin conexión) | O | Botón del HUD |
 | Minimapa grande · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
@@ -37,15 +37,19 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
   - Lobos y mímicos que embisten, y golems con golpes de área avisados en el suelo.
   - Los monstruos brillan en rojo justo antes de atacar.
 - **Jefe del piso 10:** el Caballero sin Rostro, con barra propia, tres fases, embestidas, el Tajo del Vacío (zona avisada) y anillos de orbes.
-- **4 clases** (Guerrero, Mago, Pícaro y Arquero), cada una con su árbol de 6 habilidades.
+- **4 clases** (Guerrero, Mago, Pícaro y Arquero), cada una con su árbol de 6 habilidades. Se empieza con la primera
+  habilidad aprendida y las demás se aprenden con la tecla K al subir de nivel (barra 1-4 con candado y nivel necesario).
+- **La Torre es difícil:** muchos más monstruos por piso, más vida y daño, IA más agresiva, monstruos **élite** con aura
+  roja (×2,5 vida, ×1,5 daño, mejor botín) y pociones con 3 s de espera. Todo se ajusta en `COMBATE` (`js/datos/combate.js`)
+  y `TORRE` (`js/datos/torre.js`).
 - **Equipo:**
   - Iconos pintados y marcos por rareza: común gris, poco común verde, raro azul, épico morado, legendario dorado (con brillo) y mítico rojo.
   - Inventario con el muñeco del personaje, sets y gemas, y la forja con mejoras de +1 a +10.
 - **La Torre:** pisos 1-10, botín que cae al suelo y se recoge al acercarse, cofres (y mímicos), y una escalera que se abre al despejar el piso.
 - **Gremio y Claro:** NPCs, tiendas, alquimista, banco, posada, buzón, misiones con rango de F a S, bestiario y 27 logros con títulos.
 - **En línea:**
-  - Salas de 4 jugadores con código o enlace (P2P con PeerJS, funciona desde GitHub Pages).
-  - Al entrar por el enlace apareces junto al anfitrión. Botón «Ir con él» para viajar con un compañero.
+  - Mundo compartido automático (P2P con PeerJS, funciona desde GitHub Pages); si el anfitrión se va, otro toma el relevo.
+  - Botón «Ir con él» para viajar con un compañero.
   - Se ven los compañeros con su nombre y su vida; monstruos y daño sincronizados; cada jugador se lleva su propio botín.
 
 ## Estructura

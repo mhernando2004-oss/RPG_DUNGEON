@@ -2,8 +2,9 @@
    RED: MULTIJUGADOR EN LÍNEA (cliente)
    ---------------------------------------------------------------------
    Habla con servidor/servidor.js por Socket.IO.
-   - Salas de hasta 4 jugadores: se entra con un código o con un enlace
-     (…/?sala=CODIGO).
+   - MUNDO COMPARTIDO: todos los que abren la misma web entran solos en
+     el mismo mundo (hasta 8). El primero hace de anfitrión; si se va,
+     otro toma el relevo (ver mantenerMundo y js/red/p2p.js).
    - Cada jugador envía su posición, zona y vida ~12 veces por segundo;
      los demás lo ven con su nombre y su barra de vida encima.
    - En cada zona hay una AUTORIDAD (quien lleva más tiempo en ella):
@@ -98,8 +99,6 @@ const Red = {
     const r = await new Promise((ok) => { this.socket.emit('unirse', { codigo, perfil: this.perfil() }, ok); setTimeout(() => ok({ error: 'La sala no responde.' }), 10000); });
     if (r.error) { this.socket.disconnect(); this.socket = null; throw new Error(r.error); }
     this.entrar(r);
-    // Al entrar en la sala, vas a donde está el anfitrión (Claro, Gremio o su piso de la Torre)
-    setTimeout(() => this.irCon(r.anfitrion, true), 900);
     return r;
   },
 
@@ -126,7 +125,7 @@ const Red = {
     this.autoridades = r.autoridades || {};
     this.remotos.clear();
     for (const p of r.jugadores) this.agregarRemoto(p);
-    Notificaciones.mostrar('Sala ' + r.codigo + ': ' + (r.jugadores.length ? r.jugadores.length + ' compañero(s) conectado(s)' : 'esperando compañeros'), 'exito');
+    if (r.jugadores.length) Notificaciones.mostrar('Conectado al mundo: ' + r.jugadores.length + ' jugador(es) más en línea', 'exito');
     this.enviarEstado(true);
     document.body.classList.add('en-linea');
     HUD.actualizarRed();
@@ -140,7 +139,7 @@ const Red = {
     // Al volver a jugar solo, mi juego vuelve a mandar en mi zona
     if (Mundo.mapa) for (const e of Mundo.mapa.enemigos) if (e.vivo) { e.estado = e.agro ? 'perseguir' : 'vagar'; e.t = 0.3; }
     HUD.actualizarRed();
-    if (!silencioso) Notificaciones.mostrar('Has salido de la sala', 'info');
+    if (!silencioso) Notificaciones.mostrar('Has salido del mundo en línea', 'info');
   },
 
   /* ------------------------------ Mensajes ------------------------------ */
@@ -169,11 +168,16 @@ const Red = {
     s.on('autoridades', (a) => this.cambioAutoridad(a));
     s.on('msg', ({ de, tipo, datos }) => this.mensaje(de, tipo, datos));
     s.on('disconnect', () => {
-      if (!this.conectado) return;
-      this.conectado = false; this.remotos.clear();
+      if (!this.conectado || this.socket !== s) return;
+      this.conectado = false; this.remotos.clear(); this.autoridades = {};
       document.body.classList.remove('en-linea');
+      try { s.disconnect(); } catch (e) { /* nada */ }
+      this.socket = null;
+      // Se vuelve a entrar en el mundo en un momento (si se fue el anfitrión, otro lo sustituye)
+      this.proximoIntento = performance.now() + 300 + Math.random() * 1500;
+      this.esperaIntento = 2;
+      if (Mundo.mapa) for (const e of Mundo.mapa.enemigos) if (e.vivo) { e.estado = e.agro ? 'perseguir' : 'vagar'; e.t = 0.3; }
       HUD.actualizarRed();
-      Notificaciones.mostrar(this.socket && this.socket.modo === 'invitado' ? 'El anfitrión ha cerrado la sala' : 'Se ha perdido la conexión con el servidor', 'aviso');
     });
   },
 
@@ -185,6 +189,65 @@ const Red = {
     if (p.estado) r.recibirEstado(p.estado, true);
     this.remotos.set(p.id, r);
     return r;
+  },
+
+  /* ------------------------------ Mundo compartido ------------------------------ */
+  /**
+   * Todos los que abren la misma web entran solos en el mismo mundo:
+   * el primero hace de anfitrión; si se va, otro toma el relevo.
+   * Se llama cada medio segundo desde el bucle; reintenta con espera creciente.
+   */
+  conectandoMundo: false, proximoIntento: 0, esperaIntento: 2,
+  sinConexion() { try { return localStorage.getItem('torreCienPisos.sinConexion') === '1'; } catch (e) { return false; } },
+  ponerSinConexion(v) {
+    try { if (v) localStorage.setItem('torreCienPisos.sinConexion', '1'); else localStorage.removeItem('torreCienPisos.sinConexion'); } catch (e) { /* nada */ }
+    if (v && this.conectado) this.salir(true);
+    if (!v) { this.proximoIntento = 0; this.esperaIntento = 2; }
+    HUD.actualizarRed();
+  },
+
+  async mantenerMundo() {
+    if (this.conectado || this.conectandoMundo || this.sinConexion() || performance.now() < this.proximoIntento) return;
+    this.conectandoMundo = true;
+    HUD.actualizarRed();
+    try {
+      if (await this.modo() === 'p2p') await this.entrarMundoP2P();
+      else await this.entrarMundoServidor();
+      this.esperaIntento = 2;
+    } catch (e) {
+      this.ultimoError = e.message;
+      // Reintento con espera creciente (2 s, 4 s, 8 s... hasta 60 s)
+      this.proximoIntento = performance.now() + this.esperaIntento * 1000 * (0.7 + Math.random() * 0.6);
+      this.esperaIntento = Math.min(60, this.esperaIntento * 2);
+    }
+    this.conectandoMundo = false;
+    HUD.actualizarRed();
+  },
+
+  async entrarMundoP2P() {
+    const id = P2P.idMundo();
+    let socket;
+    try {
+      socket = await SocketP2P.crearAnfitrion(id);          // ¿soy el primero?
+    } catch (e) {
+      if (!e || e.type !== 'unavailable-id') throw new Error(P2P.traducirError(e));
+      socket = await SocketP2P.conectarInvitado(null, id);  // ya hay mundo: me uno
+    }
+    this.socket = socket;
+    this.escuchar();
+    const r = await new Promise((ok) => {
+      if (socket.modo === 'anfitrion') socket.emit('crear', this.perfil(), ok);
+      else { socket.emit('unirse', { codigo: 'MUNDO', perfil: this.perfil() }, ok); setTimeout(() => ok({ error: 'El mundo no responde' }), 10000); }
+    });
+    if (r.error) { socket.disconnect(); this.socket = null; throw new Error(r.error); }
+    this.entrar(r);
+  },
+
+  async entrarMundoServidor() {
+    await this.conectar();
+    const r = await new Promise(ok => this.socket.emit('mundo', this.perfil(), ok));
+    if (r.error) throw new Error(r.error);
+    this.entrar(r);
   },
 
   /* ------------------------------ Zonas y autoridad ------------------------------ */
@@ -257,7 +320,7 @@ const Red = {
   serializarPiso() {
     const def = Util.copiaProfunda(MAPAS.torre);
     def.enemigos = Mundo.mapa.enemigos.filter(e => e.vivo).map(e => ({
-      nid: e.nid, id: e.id, x: e.x / CONFIG.TILE, y: e.y / CONFIG.TILE, jefe: e.jefe, vida: e.vida, fase: e.fase,
+      nid: e.nid, id: e.id, x: e.x / CONFIG.TILE, y: e.y / CONFIG.TILE, jefe: e.jefe, elite: e.elite, vida: e.vida, fase: e.fase,
       cofre: e.cofre ? [e.cofre.x, e.cofre.y] : null
     }));
     return def;
@@ -460,3 +523,6 @@ class JugadorRemoto extends Personaje {
     super.dibujar(ctx, cam, this.perfil.apariencia, op);
   }
 }
+
+// Al cerrar la pestaña se avisa a los demás al momento (así otro toma el relevo enseguida)
+window.addEventListener('pagehide', () => { if (Red.socket) { try { Red.socket.disconnect(); } catch (e) { /* nada */ } } });

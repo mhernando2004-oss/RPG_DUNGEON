@@ -14,7 +14,7 @@
 const HABILIDADES = {
   /* ============================ GUERRERO ============================ */
   golpe_brutal: {
-    clase: 'guerrero', nombre: 'Golpe brutal', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 2 },
+    clase: 'guerrero', nombre: 'Golpe brutal', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 1 }, inicial: true,
     icono: 'espada', colores: { p: '#ff8a7a', P: '#a8302a' },
     coste: [8, 9, 10], enfriamiento: 2,
     efecto: { dano: [1.6, 1.85, 2.1], objetivo: 'uno', estado: { id: 'sangrado', prob: [0.3, 0.4, 0.5], turnos: 3 } },
@@ -50,7 +50,7 @@ const HABILIDADES = {
 
   /* ============================== MAGO ============================== */
   bola_fuego: {
-    clase: 'mago', nombre: 'Bola de fuego', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 2 },
+    clase: 'mago', nombre: 'Bola de fuego', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 1 }, inicial: true,
     icono: 'fuego', colores: { p: '#f08a24', P: '#c63d1c', s: '#ffd85a', y: '#fff3c4' }, coste: [12, 14, 16], enfriamiento: 1,
     efecto: { dano: [1.7, 1.95, 2.2], objetivo: 'uno', estado: { id: 'quemadura', prob: [0.5, 0.6, 0.7], turnos: 3 } },
     desc: 'Lanza una esfera ardiente que explota al impactar y puede quemar.'
@@ -85,7 +85,7 @@ const HABILIDADES = {
 
   /* ============================== PÍCARO ============================== */
   punalada: {
-    clase: 'picaro', nombre: 'Puñalada', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 2 },
+    clase: 'picaro', nombre: 'Puñalada', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 1 }, inicial: true,
     icono: 'daga', colores: { p: '#ff8a7a', P: '#a8302a' }, coste: [7, 8, 9], enfriamiento: 1,
     efecto: { dano: [1.5, 1.7, 1.9], objetivo: 'uno', estado: { id: 'sangrado', prob: [0.5, 0.6, 0.7], turnos: 3 } },
     desc: 'Te lanzas hacia delante apuñalando todo lo que atraviesas.'
@@ -120,7 +120,7 @@ const HABILIDADES = {
 
   /* ============================== ARQUERO ============================== */
   disparo_cargado: {
-    clase: 'arquero', nombre: 'Disparo perforante', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 2 },
+    clase: 'arquero', nombre: 'Disparo perforante', tipo: 'activa', fila: 1, nivelMax: 3, requiere: { nivel: 1 }, inicial: true,
     icono: 'arco', colores: { p: '#ffd85a', P: '#a87a22' }, coste: [8, 9, 10], enfriamiento: 2,
     efecto: { dano: [1.6, 1.85, 2.1], objetivo: 'uno' },
     desc: 'Una flecha tensada al máximo que atraviesa a todos los enemigos en línea.'

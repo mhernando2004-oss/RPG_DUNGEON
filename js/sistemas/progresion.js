@@ -81,6 +81,7 @@ const Progresion = {
     Audio.sonido('nivel');
     Stats.ajustar(j);
     Eventos.emitir('habilidadAprendida', { id, nivel: j.habilidades[id] });
+    HUD._claveRanuras = null;
     HUD.actualizar();
     return true;
   },

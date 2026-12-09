@@ -16,7 +16,10 @@ class Enemigo {
     this.nid = def.nid || ('l' + this.uid);   // identificador común para todos los jugadores de la sala
     this.id = def.id;
     this.def = ENEMIGOS[def.id];
-    this.ia = IA_ENEMIGOS[def.id] || IA_ENEMIGOS.rata;
+    // IA más agresiva (COMBATE.AGRESIVIDAD): más rápidos y atacan más a menudo
+    const base = IA_ENEMIGOS[def.id] || IA_ENEMIGOS.rata, ag = COMBATE.AGRESIVIDAD;
+    this.ia = { ...base, velocidad: base.velocidad * ag.velocidad, cadencia: base.cadencia * ag.cadencia };
+    this.elite = !!def.elite;
     this.jefe = !!this.def.jefe;
     this.cofre = def.cofre || null;           // mímico: el cofre del que salió
     this.x = def.x * CONFIG.TILE; this.y = def.y * CONFIG.TILE;
@@ -28,9 +31,10 @@ class Enemigo {
     const f = this.def.sinEscalado ? 1 : 1 + TORRE.escaladoPorPiso * (piso - 1);
     const s = this.def.stats;
     this.piso = piso;
-    this.max = Math.round(s.vida * f * (this.jefe ? COMBATE.VIDA_JEFES : COMBATE.VIDA_ENEMIGOS));
-    this.vida = this.max;
-    this.base = { ataque: s.ataque * f, defensa: s.defensa * f, critico: s.critico, velocidad: s.velocidad };
+    const E = COMBATE.ELITE;
+    this.max = Math.round(s.vida * f * (this.jefe ? COMBATE.VIDA_JEFES : COMBATE.VIDA_ENEMIGOS) * (this.elite ? E.vida : 1));
+    this.vida = def.vida !== undefined ? def.vida : this.max;
+    this.base = { ataque: s.ataque * f * (this.elite ? E.dano : 1), defensa: s.defensa * f, critico: s.critico, velocidad: s.velocidad };
 
     this.vivo = true;
     this.muriendo = 0;          // animación de muerte
@@ -401,6 +405,12 @@ class Enemigo {
     if (this.ia.tipo === 'saltador') {
       if (this.estado === 'preparar') estirarY = 0.8;
       else if (this.estado === 'atacar' && this.saltoTotal) estirarY = 1.15;
+    }
+    if (this.elite && this.vivo) {
+      // Aura roja palpitante de los élites
+      const a = 0.25 + Math.sin(this.faseAnim * 5) * 0.12;
+      Pixel.elipse(ctx, sx, sy - tam / 2 - Math.round(this.z), tam * 0.7, tam * 0.6, `rgba(255,60,60,${a})`);
+      Pixel.elipse(ctx, sx, sy, tam * 0.45, 2, `rgba(255,80,80,${a + 0.2})`);
     }
     if (this.jefe && this.vivo) {
       const brillo = this.fase === 2 ? '224,72,79' : '125,92,255';

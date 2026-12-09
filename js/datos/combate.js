@@ -8,11 +8,11 @@
 
 /** Ajustes generales del combate */
 const COMBATE = {
-  VIDA_ENEMIGOS: 1.35,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
-  VIDA_JEFES: 2.4,
-  DANO_ENEMIGOS: 0.65,          // los golpes de los monstruos se reciben más a menudo que en turnos
+  VIDA_ENEMIGOS: 2.6,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
+  VIDA_JEFES: 4.5,
+  DANO_ENEMIGOS: 1.55,          // los golpes de los monstruos se reciben más a menudo que en turnos
   REGEN_MANA: 0.025,            // % de maná máximo por segundo
-  REGEN_MANA_CALMA: 0.06,       // fuera de combate (sin enemigos cerca)
+  REGEN_MANA_CALMA: 0.04,       // fuera de combate (sin enemigos cerca)
   REGEN_VIDA_CALMA: 0.02,       // vida por segundo fuera de la Torre
   INVULNERABLE_TRAS_GOLPE: 0.55,
   ESQUIVA: { duracion: 0.2, velocidad: 230, enfriamiento: 0.75, invulnerable: 0.28 },
@@ -21,7 +21,12 @@ const COMBATE = {
   AUTOAPUNTADO: 110,            // teclado/táctil: apunta solo al enemigo más cercano en este radio
   IMAN_BOTIN: 46,               // el botín del suelo se acerca a esta distancia
   RECOGER_BOTIN: 10,
-  CRITICO_MULT: 1.6
+  CRITICO_MULT: 1.6,
+  ENFRIAMIENTO_POCION: 3,       // segundos entre pociones
+  // La IA es más rápida y agresiva (multiplica velocidad y divide el tiempo entre ataques)
+  AGRESIVIDAD: { velocidad: 1.2, cadencia: 0.7 },
+  // Élites: monstruos más grandes con aura roja, mucha más vida y daño (y mejor botín)
+  ELITE: { desdePiso: 2, prob: 0.12, probPorPiso: 0.03, vida: 2.5, dano: 1.5, xp: 3, botin: 3 }
 };
 
 /**

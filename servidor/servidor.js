@@ -3,7 +3,8 @@
    ---------------------------------------------------------------------
    Node.js + Express + Socket.IO. Hace dos cosas:
      1. Sirve el juego (index.html, css/, js/) en http://localhost:3000
-     2. Gestiona las salas: código de 5 letras, máximo 4 jugadores.
+     2. Gestiona el mundo compartido: todos los que entran juegan juntos
+        (máximo 8). También admite salas con código.
 
    El servidor NO simula el combate (así es muy ligero y gratis de
    alojar). En cada zona del mundo manda un jugador: la "autoridad",
@@ -21,7 +22,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 
 const PUERTO = process.env.PORT || 3000;
-const MAX_JUGADORES = 4;
+const MAX_JUGADORES = 8;
 const RAIZ = path.join(__dirname, '..');
 
 /* ------------------------------ Archivos del juego ------------------------------ */
@@ -110,6 +111,17 @@ io.on('connection', (socket) => {
     if (!s) return responder && responder({ error: 'No existe ninguna sala con ese código.' });
     if (s.jugadores.size >= MAX_JUGADORES) return responder && responder({ error: 'La sala está llena (máximo ' + MAX_JUGADORES + ' jugadores).' });
     salirDeSala(socket);
+    responder && responder(entrarEnSala(socket, s, perfil));
+  });
+
+  // Mundo compartido: todos los que se conectan entran en la misma sala ("MUNDO")
+  socket.on('mundo', (perfil, responder) => {
+    let s = salas.get('MUNDO');
+    if (!s) { s = { codigo: 'MUNDO', anfitrion: socket.id, jugadores: new Map() }; salas.set('MUNDO', s); }
+    if (s.jugadores.size >= MAX_JUGADORES) return responder && responder({ error: 'El mundo está lleno (máximo ' + MAX_JUGADORES + ' jugadores).' });
+    salirDeSala(socket);
+    if (!salas.has('MUNDO')) salas.set('MUNDO', s);
+    if (!s.jugadores.size) s.anfitrion = socket.id;
     responder && responder(entrarEnSala(socket, s, perfil));
   });
 

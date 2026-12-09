@@ -86,16 +86,17 @@ const HUD = {
   prepararRanuras() {
     const cont = document.getElementById('hud-ranuras');
     const barra = Accion.barra();
-    const clave = barra.join(',') + '|' + Juego.datos.jugador.clase;
+    const clave = barra.map(id => id + (Accion.aprendida(id) ? 1 : 0)).join(',') + '|' + Juego.datos.jugador.clase;
     if (this._claveRanuras === clave) { this.refrescarPociones(); return; }
     this._claveRanuras = clave;
     let html = '';
     for (let i = 0; i < 4; i++) {
       const id = barra[i], h = id && HABILIDADES[id];
-      html += `<div class="ranura ${h ? '' : 'vacia'}" data-ranura="${i}" title="${h ? UI.esc(h.nombre) : 'Sin habilidad (apréndelas con Kael)'}">
+      const ok = h && Accion.aprendida(id);
+      html += `<div class="ranura ${h ? '' : 'vacia'} ${h && !ok ? 'bloqueada' : ''}" data-ranura="${i}" title="${h ? UI.esc(h.nombre) + (ok ? '' : ' · se aprende a nivel ' + h.requiere.nivel + ' (K)') : ''}">
         ${h ? `<img src="${Items.iconoLibre(h.icono, h.colores || {})}" alt="">` : ''}
         <span class="ranura-cd"></span><span class="ranura-seg"></span>
-        <span class="tecla">${i + 1}</span>${h ? `<span class="ranura-coste">${Progresion.valor(h.coste, Progresion.nivelHabilidad(id))}</span>` : ''}</div>`;
+        <span class="tecla">${i + 1}</span>${ok ? `<span class="ranura-coste">${Progresion.valor(h.coste, Progresion.nivelHabilidad(id))}</span>` : h ? `<span class="ranura-nivel">Nv${h.requiere.nivel}</span>` : ''}</div>`;
     }
     html += `<div class="ranura ranura-esquiva" data-ranura="esquiva" title="Esquivar (Shift / clic derecho)"><span class="ranura-simbolo">»</span><span class="ranura-cd"></span><span class="tecla">⇧</span></div>`;
     html += `<div class="ranura ranura-pocion" data-ranura="pocion" title="Poción de vida (Q)"><img src="${Items.icono('pocion_pequena')}" alt=""><span class="ranura-num" id="num-pocion"></span><span class="tecla">Q</span></div>`;
@@ -149,7 +150,7 @@ const HUD = {
       if (k === 'esquiva') { resto = jug.cdEsquiva; total = COMBATE.ESQUIVA.enfriamiento; }
       else if (k !== 'pocion' && k !== 'mana') {
         const id = barra[+k];
-        if (!id) return;
+        if (!id || !Accion.aprendida(id)) return;
         resto = jug.cdHab[id] || 0; total = HABILIDADES_RT[id].enfriamiento;
         sinMana = j.mana < Progresion.valor(HABILIDADES[id].coste, Progresion.nivelHabilidad(id));
       } else return;
@@ -197,9 +198,12 @@ const HUD = {
   actualizarRed() {
     const b = document.getElementById('hud-red');
     if (!b) return;
-    if (!Red.conectado) { b.classList.add('oculto'); if (Ventana.abierta('online')) Ventana.refrescar(); return; }
+    if (!Juego.datos || !Juego.datos.flags.registrado) { b.classList.add('oculto'); return; }
     b.classList.remove('oculto');
-    b.innerHTML = `<span class="punto-vivo"></span>SALA <b>${Red.sala}</b> · ${Red.remotos.size + 1}/4`;
+    b.classList.toggle('apagado', !Red.conectado);
+    if (Red.conectado) b.innerHTML = `<span class="punto-vivo"></span>EN LÍNEA · <b>${Red.remotos.size + 1}</b> ${Red.remotos.size ? 'jugadores' : 'jugador'}`;
+    else if (Red.sinConexion()) b.innerHTML = `<span class="punto-vivo"></span>SIN CONEXIÓN`;
+    else b.innerHTML = `<span class="punto-vivo"></span>CONECTANDO…`;
     if (Ventana.abierta('online')) Ventana.refrescar();
   },
 
