@@ -4,7 +4,7 @@
    ===================================================================== */
 const CONFIG = {
   TILE: 16,                         // tamaño de un tile en píxeles "lógicos"
-  VERSION_JUEGO: '1.2.0',            // se muestra en la pantalla de carga
+  VERSION_JUEGO: '1.2.1',            // se muestra en la pantalla de carga
   CLAVE_GUARDADO: 'torreCienPisos.partida',
   VERSION_GUARDADO: 1,
 

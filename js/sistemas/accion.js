@@ -116,7 +116,10 @@ const Accion = {
     // Regeneración
     const calma = !this.enCombate();
     jd.mana = Math.min(t.mana, jd.mana + t.mana * (calma ? COMBATE.REGEN_MANA_CALMA : COMBATE.REGEN_MANA) * dt);
-    if (!Torre.dentro() && !j.muerto) jd.vida = Math.min(t.vida, jd.vida + t.vida * COMBATE.REGEN_VIDA_CALMA * dt);
+    if (!j.muerto) {
+      const regen = !Torre.dentro() ? COMBATE.REGEN_VIDA_CALMA : (calma ? COMBATE.REGEN_VIDA_TORRE : 0);
+      if (regen) jd.vida = Math.min(t.vida, jd.vida + t.vida * regen * dt);
+    }
 
     // Temporizadores del jugador
     j.cdAtaque = Math.max(0, j.cdAtaque - dt);
@@ -913,7 +916,7 @@ const Accion = {
       return null;
     }
     const jd = Juego.datos.jugador, t = this.stats();
-    const r = this.calcularDano(e.stat('ataque') * COMBATE.DANO_ENEMIGOS, e.stat('critico'), t.defensa, mult, op);
+    const r = this.calcularDano(e.stat('ataque') * COMBATE.DANO_ENEMIGOS * (e.jefe ? COMBATE.DANO_JEFES : 1), e.stat('critico'), t.defensa, mult, op);
     jd.vida = Math.max(0, jd.vida - r.dano);
     j.invulnerable = COMBATE.INVULNERABLE_TRAS_GOLPE;
     j.flash = COMBATE.INVULNERABLE_TRAS_GOLPE;
@@ -957,7 +960,7 @@ const Accion = {
       if (s.tick > 0 || j.muerto) continue;
       const def = ESTADOS_RT[s.id];
       s.tick += def.cada;
-      const dano = Math.max(1, Math.round(s.id === 'sangrado' ? t.vida * 0.02 : t.vida * def.pctVida * 0.8));
+      const dano = Math.max(1, Math.round(t.vida * (s.id === 'sangrado' ? 0.02 : def.pctVida * 0.8) * COMBATE.DANO_ESTADOS));
       jd.vida = Math.max(0, jd.vida - dano);
       Superpuesto.numero(...Iso.va(j.x + (Math.random() - 0.5) * 8, j.y, 20), '-' + dano, 'estado-' + s.id);
     }

@@ -10,11 +10,16 @@
 const COMBATE = {
   VIDA_ENEMIGOS: 3.2,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
   VIDA_JEFES: 4.5,
-  DANO_ENEMIGOS: 2.4,          // los golpes de los monstruos se reciben más a menudo que en turnos
+  // Dificultad (v1.2.1: rebajada a petición de Kaiser, los monstruos pegaban demasiado)
+  DANO_ENEMIGOS: 1.2,          // multiplicador del daño de todos los monstruos (antes 2.4)
+  DANO_JEFES: 0.5,             // los jefes no escalan por piso pero pegan muy fuerte: se reduce aparte
+  MULT_ESPECIAL_JEFE: 0.8,     // el ataque especial avisado de los jefes (Tajo del Vacío, Erupción)
+  DANO_ESTADOS: 0.6,           // veneno, quemadura y sangrado (por tic, % de la vida máxima)
   REGEN_MANA: 0.018,            // % de maná máximo por segundo
   REGEN_MANA_CALMA: 0.04,       // fuera de combate (sin enemigos cerca)
   REGEN_VIDA_CALMA: 0.02,       // vida por segundo fuera de la Torre
-  INVULNERABLE_TRAS_GOLPE: 0.55,
+  REGEN_VIDA_TORRE: 0.008,      // dentro de la Torre, solo cuando ningún monstruo te persigue
+  INVULNERABLE_TRAS_GOLPE: 0.7,
   ESQUIVA: { duracion: 0.2, velocidad: 230, enfriamiento: 0.75, invulnerable: 0.28 },
   RANGO_AGRO: 100,              // distancia a la que un monstruo te detecta
   RANGO_OLVIDO: 190,            // distancia a la que deja de perseguirte
@@ -24,9 +29,9 @@ const COMBATE = {
   CRITICO_MULT: 1.6,
   ENFRIAMIENTO_POCION: 3,       // segundos entre pociones
   // La IA es más rápida y agresiva (multiplica velocidad y divide el tiempo entre ataques)
-  AGRESIVIDAD: { velocidad: 1.2, cadencia: 0.7 },
+  AGRESIVIDAD: { velocidad: 1.15, cadencia: 0.85 },
   // Élites: monstruos más grandes con aura roja, mucha más vida y daño (y mejor botín)
-  ELITE: { desdePiso: 2, prob: 0.12, probPorPiso: 0.03, vida: 2.5, dano: 1.5, xp: 3, botin: 3 }
+  ELITE: { desdePiso: 2, prob: 0.12, probPorPiso: 0.03, vida: 2.5, dano: 1.3, xp: 3, botin: 3 }
 };
 
 /**

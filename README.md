@@ -1,4 +1,4 @@
-# Valdoria: Ceniza y Alba · v1.2.0
+# Valdoria: Ceniza y Alba · v1.2.1
 
 *(antes «La Torre de los Cien Pisos»: la Torre es ahora solo el prólogo del juego)*
 
@@ -31,6 +31,12 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.2.1 · Dificultad rebajada:** los monstruos hacen la mitad de daño base y su ataque ya no sube un 38 %
+  por piso, sino un 6 % (sigue subiendo porque los monstruos de arriba son más fuertes). Jefes con la mitad de
+  daño y el ataque especial un 20 % más flojo, élites algo más suaves, los monstruos atacan menos seguido,
+  más invulnerabilidad tras recibir un golpe (0,7 s), veneno/quemadura/sangrado un 40 % más flojos y la vida se
+  regenera poco a poco en la Torre cuando ningún monstruo te persigue. Todo se ajusta en `js/datos/combate.js`
+  (`DANO_ENEMIGOS`, `DANO_JEFES`…) y `js/datos/torre.js` (`escaladoDanoPorPiso`).
 - **v1.2.0 · Nuevo nombre y más:** el juego pasa a llamarse **Valdoria: Ceniza y Alba**. Pantalla de carga
   nueva (amanecer sobre Valdoria: hoguera en un acantilado, el mar, Villa Aurora y la Torre a lo lejos, con
   brasas, pájaros y rayos de sol animados). En el inventario los objetos se **arrastran**: a otra casilla (se

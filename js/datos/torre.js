@@ -13,7 +13,8 @@
 const TORRE = {
   pisosDisponibles: 20,       // la Torre del tutorial tiene 20 pisos; al final hay una hoguera
   pisosTutorial: 20,          // TODA la Torre es el TUTORIAL: al vencer al piso 20 se abre el mundo
-  escaladoPorPiso: 0.38,      // +38% de estadísticas enemigas por piso
+  escaladoPorPiso: 0.38,      // +38% de vida y defensa enemigas por piso
+  escaladoDanoPorPiso: 0.06,  // +6% de ataque enemigo por piso (los monstruos de pisos altos ya tienen más ataque base)
   escaladoXP: 0.35,           // +35% de XP y oro por piso
   jefes: { 10: 'caballero_sin_rostro', 20: 'senor_cenizas' },
   gruposPorPiso: (piso) => Math.min(6, 3 + Math.floor(piso / 2)),
