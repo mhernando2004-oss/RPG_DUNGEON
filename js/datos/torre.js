@@ -13,12 +13,15 @@
 const TORRE = {
   pisosDisponibles: 20,       // la Torre del tutorial tiene 20 pisos; al final hay una hoguera
   pisosTutorial: 20,          // TODA la Torre es el TUTORIAL: al vencer al piso 20 se abre el mundo
-  escaladoPorPiso: 0.38,      // +38% de vida y defensa enemigas por piso
-  escaladoDanoPorPiso: 0.06,  // +6% de ataque enemigo por piso (los monstruos de pisos altos ya tienen más ataque base)
+  // Cuánto se refuerzan los monstruos en cada piso (los de pisos altos ya tienen más estadísticas base).
+  // v1.3.1: rebajado mucho (antes +38% de todo por piso: en el piso 11 hacían falta ~60 golpes por monstruo)
+  escaladoPorPiso: 0.06,          // +6% de vida por piso
+  escaladoDefensaPorPiso: 0.05,   // +5% de defensa por piso
+  escaladoDanoPorPiso: 0.03,      // +3% de ataque por piso
   escaladoXP: 0.35,           // +35% de XP y oro por piso
   jefes: { 10: 'caballero_sin_rostro', 20: 'senor_cenizas' },
-  gruposPorPiso: (piso) => Math.min(6, 3 + Math.floor(piso / 2)),
-  tamanoMaxGrupo: (piso) => Math.min(5, 2 + Math.ceil(piso / 3)),
+  gruposPorPiso: (piso) => Math.min(5, 3 + Math.floor(piso / 4)),
+  tamanoMaxGrupo: (piso) => Math.min(4, 2 + Math.floor(piso / 6)),
   probCofre: 0.65,
   probMimico: 0.3,            // probabilidad de que un cofre sea un mímico (desde el piso 3)
 

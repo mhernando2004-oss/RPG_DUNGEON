@@ -800,7 +800,7 @@ const Accion = {
     Bestiario.derrotado(e.id);
     Eventos.emitir('enemigoDerrotado', { id: e.id, piso, jefe: e.jefe });
     const f = d.sinEscalado ? 1 : 1 + TORRE.escaladoXP * (piso - 1);
-    const xp = Math.round(d.xp * f * (e.elite ? COMBATE.ELITE.xp : 1));
+    const xp = Math.round(d.xp * f * (e.elite ? COMBATE.ELITE.xp : 1) * COMBATE.MULT_XP);
     Progresion.ganarXP(xp);
     Superpuesto.numero(...Iso.va(e.cx, e.cy, 18), '+' + xp + ' XP', 'xp');
     // Botín al suelo

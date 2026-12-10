@@ -1,4 +1,4 @@
-# Valdoria: Ceniza y Alba · v1.3.0
+# Valdoria: Ceniza y Alba · v1.3.1
 
 *(antes «La Torre de los Cien Pisos»: la Torre es ahora solo el prólogo del juego)*
 
@@ -31,6 +31,12 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.3.1 · La Torre, más amable:** rebaja grande de la Torre, que a partir del piso 11 era casi imposible
+  (hacían falta ~60 golpes por monstruo). Vida de los monstruos ×1,6 en vez de ×3,2 y +6 % por piso en vez de +38 %;
+  defensa +5 % por piso; daño ×0,85 y +3 % por piso; atacan y corren a velocidad normal; menos grupos y más pequeños;
+  élites desde el piso 3, mucho menos frecuentes y con ×1,8 de vida; jefes con ×1,7 de vida (antes ×4,5);
+  +40 % de experiencia (`COMBATE.MULT_XP`). Ahora en el piso 11 un monstruo cae en ~5–7 golpes y el piso entero en
+  menos de un minuto.
 - **v1.3.0 · Siempre al día:** abajo a la izquierda de la pantalla de carga salen las novedades de la versión
   (o de todas las que te has perdido, con «¡NUEVO!»); si vienes de una versión anterior, la carga espera a que pulses
   una tecla para que dé tiempo a leerlas. Si se publica una versión nueva mientras alguien juega, en menos de un minuto

@@ -30,12 +30,13 @@ class Enemigo {
     // Estadísticas escaladas por piso
     const f = this.def.sinEscalado ? 1 : 1 + TORRE.escaladoPorPiso * (piso - 1);
     const fd = this.def.sinEscalado ? 1 : 1 + TORRE.escaladoDanoPorPiso * (piso - 1);
+    const fdef = this.def.sinEscalado ? 1 : 1 + TORRE.escaladoDefensaPorPiso * (piso - 1);
     const s = this.def.stats;
     this.piso = piso;
     const E = COMBATE.ELITE;
     this.max = Math.round(s.vida * f * (this.jefe ? COMBATE.VIDA_JEFES : COMBATE.VIDA_ENEMIGOS) * (this.elite ? E.vida : 1));
     this.vida = def.vida !== undefined ? def.vida : this.max;
-    this.base = { ataque: s.ataque * fd * (this.elite ? E.dano : 1), defensa: s.defensa * f, critico: s.critico, velocidad: s.velocidad };
+    this.base = { ataque: s.ataque * fd * (this.elite ? E.dano : 1), defensa: s.defensa * fdef, critico: s.critico, velocidad: s.velocidad };
 
     this.vivo = true;
     this.muriendo = 0;          // animación de muerte

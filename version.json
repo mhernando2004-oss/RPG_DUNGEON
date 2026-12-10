@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "fecha": "11 dic 2026",
-  "titulo": "Siempre al día",
+  "titulo": "La Torre, más amable",
   "cambios": [
-    "Si sale una versión nueva mientras juegas, te avisamos al momento y puedes actualizar sin perder la partida.",
-    "La pantalla de carga enseña las novedades de cada versión.",
-    "Si un amigo entra a tu mundo con una versión más nueva, también te avisa."
+    "Los monstruos de la Torre tienen mucha menos vida: del piso 11 en adelante caen en unos pocos golpes.",
+    "Pegan menos, atacan menos seguido, hay menos por piso y salen muchos menos élites.",
+    "Ganas un 40 % más de experiencia y los jefes tienen bastante menos vida."
   ]
 }

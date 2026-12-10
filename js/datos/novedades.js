@@ -13,6 +13,14 @@
    ===================================================================== */
 const NOVEDADES = [
   {
+    version: '1.3.1', fecha: '11 dic 2026', titulo: 'La Torre, más amable',
+    cambios: [
+      'Los monstruos de la Torre tienen mucha menos vida: del piso 11 en adelante caen en unos pocos golpes.',
+      'Pegan menos, atacan menos seguido, hay menos por piso y salen muchos menos élites.',
+      'Ganas un 40 % más de experiencia y los jefes tienen bastante menos vida.'
+    ]
+  },
+  {
     version: '1.3.0', fecha: '11 dic 2026', titulo: 'Siempre al día',
     cambios: [
       'Si sale una versión nueva mientras juegas, te avisamos al momento y puedes actualizar sin perder la partida.',

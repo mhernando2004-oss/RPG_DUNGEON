@@ -8,10 +8,12 @@
 
 /** Ajustes generales del combate */
 const COMBATE = {
-  VIDA_ENEMIGOS: 3.2,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
-  VIDA_JEFES: 4.5,
+  // v1.3.1: rebaja grande para que la Torre se pueda pasar (antes vida 3.2 / jefes 4.5)
+  VIDA_ENEMIGOS: 1.6,          // multiplicador de vida de los monstruos
+  VIDA_JEFES: 1.7,
+  MULT_XP: 1.4,                // más experiencia por monstruo: se sube de nivel más rápido
   // Dificultad (v1.2.1: rebajada a petición de Kaiser, los monstruos pegaban demasiado)
-  DANO_ENEMIGOS: 1.2,          // multiplicador del daño de todos los monstruos (antes 2.4)
+  DANO_ENEMIGOS: 0.85,         // multiplicador del daño de todos los monstruos (v1.2.0: 2.4 · v1.2.1: 1.2)
   DANO_JEFES: 0.5,             // los jefes no escalan por piso pero pegan muy fuerte: se reduce aparte
   MULT_ESPECIAL_JEFE: 0.8,     // el ataque especial avisado de los jefes (Tajo del Vacío, Erupción)
   DANO_ESTADOS: 0.6,           // veneno, quemadura y sangrado (por tic, % de la vida máxima)
@@ -29,9 +31,9 @@ const COMBATE = {
   CRITICO_MULT: 1.6,
   ENFRIAMIENTO_POCION: 3,       // segundos entre pociones
   // La IA es más rápida y agresiva (multiplica velocidad y divide el tiempo entre ataques)
-  AGRESIVIDAD: { velocidad: 1.15, cadencia: 0.85 },
+  AGRESIVIDAD: { velocidad: 1, cadencia: 1 },
   // Élites: monstruos más grandes con aura roja, mucha más vida y daño (y mejor botín)
-  ELITE: { desdePiso: 2, prob: 0.12, probPorPiso: 0.03, vida: 2.5, dano: 1.3, xp: 3, botin: 3 }
+  ELITE: { desdePiso: 3, prob: 0.06, probPorPiso: 0.012, vida: 1.8, dano: 1.2, xp: 3, botin: 3 }
 };
 
 /**
