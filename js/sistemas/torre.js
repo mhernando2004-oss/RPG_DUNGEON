@@ -31,7 +31,12 @@ const Torre = {
       for (let x = 0; x < filas[y].length; x++) {
         const c = filas[y][x];
         const marca = (suelo = 'b') => { filas[y][x] = suelo; };
-        if (c === 'E' && !ya.has('E')) { ya.add('E'); objetos.push({ tipo: 'escalera', x, y, w: 2, h: 1, sellada: piso >= TORRE.pisosDisponibles }); }
+        if (c === 'E' && !ya.has('E')) {
+          ya.add('E');
+          // Último piso: en lugar de escalera, una hoguera que se enciende al vencer al guardián
+          if (piso >= TORRE.pisosDisponibles) objetos.push({ tipo: 'hoguera', x: x + 0.5, y: y + 0.5, w: 1, h: 1, apagado: true, hogueraFinal: true });
+          else objetos.push({ tipo: 'escalera', x, y, w: 2, h: 1 });
+        }
         if (c === 'S' && !ya.has('S')) { ya.add('S'); objetos.push({ tipo: 'portal', x, y, w: 2, h: 1 }); }
         if (c === 'E' || c === 'S') marca();
         else if (c === 'j') { inicio = { x: x + 0.5, y: y + 0.6 }; marca(); }
@@ -61,11 +66,28 @@ const Torre = {
       const mimico = piso >= 3 && Math.random() < TORRE.probMimico;
       objetos.push({ tipo: 'cofre', x: c.x, y: c.y, w: 1, h: 1, accionInteraccion: 'abrirCofre', etiqueta: 'Abrir', mimico });
     }
+    // Cristales y menas pegados a los muros (decoración con luz)
+    const deco = TORRE.decoracion.find(d => piso >= d.desde && piso <= d.hasta);
+    if (deco) {
+      const ocupado = new Set([...objetos.map(o => Math.floor(o.x) + ',' + Math.floor(o.y)), ...spawns.map(s => s.x + ',' + s.y), Math.floor(inicio.x) + ',' + Math.floor(inicio.y)]);
+      const huecos = [];
+      for (let y = 2; y < filas.length - 2; y++) for (let x = 2; x < filas[y].length - 2; x++) {
+        if (filas[y][x] !== 'b' || ocupado.has(x + ',' + y)) continue;
+        const muroCerca = filas[y - 1][x] === 'M' || filas[y][x - 1] === 'M' || filas[y][x + 1] === 'M';
+        if (muroCerca && filas[y + 1][x] === 'b') huecos.push({ x, y });
+      }
+      huecos.sort(() => Math.random() - 0.5);
+      const n = Util.aleatorioEntero(deco.n[0], deco.n[1]);
+      for (const h of huecos.slice(0, n)) {
+        objetos.push({ tipo: 'imagen', sprite: Util.elegir(deco.sprites), x: h.x, y: h.y, w: 1, h: 1, espejo: Math.random() < 0.5, brillo: !!deco.luz,
+          colisionRel: [3, 8, 10, 7], luz: deco.luz ? { radio: 30, color: deco.luz, intensidad: 0.7, alto: 8 } : null });
+      }
+    }
     // Identificador común de cada monstruo (para el modo en línea)
     enemigos.forEach((e, i) => { e.nid = 'p' + piso + 'e' + i; });
     const tema = this.tema(piso);
     MAPAS.torre = {
-      nombre: 'Torre · Piso ' + piso, subtitulo: tema.nombre,
+      nombre: (piso <= TORRE.pisosTutorial ? 'Tutorial · Piso ' : 'Torre · Piso ') + piso, subtitulo: (piso <= TORRE.pisosTutorial ? 'TUTORIAL · ' : '') + tema.nombre,
       ancho: filas[0].length, alto: filas.length, exterior: false, relleno: 'M',
       ambiente: { oscuridad: jefe ? 0.55 : 0.45 }, tema,
       inicio, tiles: filas.map(f => f.join('')), objetos, enemigos, piso, musica: 'torre'
@@ -100,6 +122,7 @@ const Torre = {
       } else if (piso > 1) setTimeout(() => Notificaciones.mostrar('Nuevo récord personal: piso ' + piso, 'exito'), 1200);
     }
     Eventos.emitir('pisoAlcanzado', { piso });
+    Tutorial.alEntrarPiso(piso);
     Correo.comprobarLore(piso);
     Juego.guardar(true);
   },
@@ -151,7 +174,16 @@ const Torre = {
   comprobarDespejado() {
     if (!this.dentro() || this.despejado || this.restantes() > 0) return;
     this.despejado = true;
-    Notificaciones.mostrar('¡Piso despejado! La escalera se ha abierto', 'exito');
+    const hoguera = Mundo.mapa.objetos.find(o => o.hogueraFinal);
+    if (hoguera) {
+      Objetos.encender(hoguera, Mundo.mapa);
+      hoguera.accionInteraccion = 'abrirMapaMundo';
+      hoguera.etiqueta = 'Descansar en la hoguera';
+      setTimeout(() => {
+        HUD.anuncio('Una hoguera se ha encendido al fondo de la sala', '#f08a24');
+        Notificaciones.mostrar('Acércate a la hoguera y pulsa E: se abrirá el mapa del mundo', 'especial');
+      }, 3000);
+    } else Notificaciones.mostrar('¡Piso despejado! La escalera se ha abierto', 'exito');
     Eventos.emitir('pisoDespejado', { piso: this.piso });
   },
 
@@ -211,7 +243,7 @@ const Torre = {
     for (let i = 0; i < 3; i++) Accion.soltar(x, y, { oro: Math.round(oro / 3) });
     const tirada = Math.random();
     let item;
-    if (tirada < 0.35) item = this.equipoAleatorio(piso, 1.5);
+    if (tirada < 0.15) item = this.equipoAleatorio(piso, 1.5);
     else if (tirada < 0.7) item = Items.crear(Util.elegir(['pocion_pequena', 'pocion', 'pocion_mana', 'antidoto', 'elixir_fuerza']), { cantidad: 1 });
     else item = Items.crear(Util.elegir(['mineral_hierro', 'mineral_plata', 'esencia_oscura', 'rubi', 'zafiro', 'esmeralda', 'topacio', 'amatista']), { cantidad: 1 });
     Accion.soltar(x, y, { item });

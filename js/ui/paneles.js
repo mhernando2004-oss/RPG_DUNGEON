@@ -40,6 +40,8 @@ const Paneles = {
   mostrarNombreZona(nombre, subtitulo) {
     const el = document.getElementById('nombre-zona');
     document.getElementById('nombre-zona-texto').textContent = nombre;
+    const et = document.getElementById('nombre-zona-etiqueta');
+    if (et) et.textContent = Torre.dentro() ? 'La Torre de los Cien Pisos' : (Mundo.mapa && Mundo.mapa.exterior ? 'Valdoria' : 'Interior');
     const sub = document.getElementById('nombre-zona-sub');
     sub.textContent = subtitulo || '';
     sub.classList.toggle('oculto', !subtitulo);
@@ -47,7 +49,7 @@ const Paneles = {
     void el.offsetWidth; // reinicia la animación
     el.classList.remove('oculto');
     clearTimeout(this._zona);
-    this._zona = setTimeout(() => el.classList.add('oculto'), 3100);
+    this._zona = setTimeout(() => el.classList.add('oculto'), 4200);
   },
 
   /* ------------------------- Licencia de rango ------------------------- */
@@ -83,7 +85,7 @@ const Paneles = {
     if (id === 'ajustes') { if (Ventana.actual) Ventana.cerrar(); this.alternarPanel('menu-pausa'); return; }
     if (this.panelAbierto) this.cerrarPanel();
     // Pulsar la tecla de la ventana abierta la cierra
-    if (Ventana.abierta(id === 'correo' ? 'correo' : id)) { Ventana.cerrar(); return; }
+    if (Ventana.abierta(id === 'mapa' ? 'mapaMundo' : id)) { Ventana.cerrar(); return; }
     switch (id) {
       case 'personaje': PersonajeUI.abrir(); break;
       case 'inventario': InventarioUI.abrir(); break;
@@ -92,6 +94,8 @@ const Paneles = {
       case 'bestiario': BestiarioUI.abrir(); break;
       case 'correo': CorreoUI.abrir(); break;
       case 'online': RedUI.abrir(); break;
+      case 'mascotas': MascotasUI.abrir(); break;
+      case 'mapa': MapaMundo.abrir(false); break;
     }
   },
 
@@ -99,6 +103,7 @@ const Paneles = {
     if (this.panelAbierto === id) { this.cerrarPanel(); return; }
     if (this.panelAbierto) this.cerrarPanel();
     this.panelAbierto = id;
+    if (id === 'menu-pausa') this.prepararMenu();
     document.getElementById(id).classList.remove('oculto');
     Juego.bloquear('panel');
   },
@@ -130,12 +135,66 @@ const Paneles = {
     if (Entrada.consumir('bestiario')) this.abrirAcceso('bestiario');
     if (Entrada.consumir('minimapa')) HUD.alternarMinimapa();
     if (Entrada.consumir('online')) this.abrirAcceso('online');
+    if (Entrada.consumir('mascotas')) this.abrirAcceso('mascotas');
   },
 
 
   /* ------------------------- Menú de pausa ------------------------- */
+  /** Rellena el Menú de juego con tu personaje (figura grande, nivel y clase) */
+  prepararMenu() {
+    const d = Juego.datos;
+    document.getElementById('mj-ajustes').classList.add('oculto');
+    if (!d || !d.jugador.equipo) return;
+    const j = d.jugador;
+    document.getElementById('mj-nivel').textContent = j.nivel;
+    document.getElementById('mj-nombre').textContent = j.nombre;
+    document.getElementById('mj-clase').textContent = CLASES[j.clase].nombre + ' · Rango ' + j.rango + (j.titulo ? ' · «' + j.titulo + '»' : '');
+    const c = document.getElementById('mj-figura'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.imageSmoothingEnabled = false;
+    const spr = Sprites.obtener(j.apariencia, { dir: 'abajo', fotograma: 0, clase: j.clase, equipo: Sprites.equipoDe(j) });
+    const esc = Math.floor(Math.min(c.width / spr.width, c.height / spr.height));
+    ctx.drawImage(spr, Math.round((c.width - spr.width * esc) / 2), Math.round((c.height - spr.height * esc) / 2), spr.width * esc, spr.height * esc);
+    // La mascota a sus pies
+    const m = Mascotas.activa();
+    if (m) ctx.drawImage(Mascotas.sprite(m), c.width - 40, c.height - 34, 36, 33);
+  },
+
+  /** Abre una ventana desde el menú (cerrando el menú antes) */
+  desdeMenu(fn) { this.cerrarPanel(); fn(); },
+
   async opcionMenu(opcion) {
     switch (opcion) {
+      case 'logros': this.desdeMenu(() => { BestiarioUI.abrir(); Ventana.actual.pestana = 'logros'; Ventana.refrescar(); }); break;
+      case 'correo': this.desdeMenu(() => CorreoUI.abrir()); break;
+      case 'records': {
+        const r = Juego.datos.records;
+        Notificaciones.mostrar('Tu récord: piso ' + (r.pisoMaximo || 0) + ' de ' + TORRE.pisosDisponibles + (Juego.datos.flags.tutorialCompletado ? ' · Tutorial completado' : ''), 'info');
+        break;
+      }
+      case 'personaje': this.desdeMenu(() => PersonajeUI.abrir()); break;
+      case 'inventario': this.desdeMenu(() => InventarioUI.abrir()); break;
+      case 'habilidades': this.desdeMenu(() => HabilidadesUI.abrir(false)); break;
+      case 'mascotas': this.desdeMenu(() => MascotasUI.abrir()); break;
+      case 'mapa': this.desdeMenu(() => MapaMundo.abrir(false)); break;
+      case 'misiones': this.desdeMenu(() => MisionesUI.abrir()); break;
+      case 'tutorial': this.desdeMenu(() => { Juego.datos.flags.tutorialVisto = false; Tutorial.bienvenida(); }); break;
+      case 'jugadores': this.desdeMenu(() => RedUI.abrir()); break;
+      case 'ajustes': case 'controles':
+        document.getElementById('mj-ajustes').classList.toggle('oculto');
+        break;
+      case 'huir': {
+        if (!Torre.dentro()) { Notificaciones.mostrar('Solo puedes huir cuando estás dentro de la Torre', 'info'); break; }
+        const ok = await Modal.confirmar('¿Huir de la Torre? Volverás al Claro y perderás el 10 % de tu oro.', 'Huir');
+        if (!ok) break;
+        const j = Juego.datos.jugador, perdida = Math.floor(j.oro * 0.1);
+        j.oro -= perdida;
+        this.cerrarPanel();
+        await Torre.salir('portal');
+        if (perdida) Notificaciones.mostrar('-' + perdida + ' oro al huir', 'oro');
+        HUD.actualizar();
+        break;
+      }
       case 'continuar': this.cerrarPanel(); break;
       case 'online': this.cerrarPanel(); RedUI.abrir(); break;
       case 'bestiario': this.cerrarPanel(); BestiarioUI.abrir(); break;

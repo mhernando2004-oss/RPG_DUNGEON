@@ -33,7 +33,7 @@ const Inventario = {
       const pila = this.j.inventario.find(i => i.base === item.base);
       if (pila) { pila.cantidad += item.cantidad; entro = true; }
     }
-    if (!entro && this.huecosLibres() > 0) { this.j.inventario.push(item); entro = true; }
+    if (!entro && this.huecosLibres() > 0) { if (!Items.apilable(item) && !op.silencioso) item.nuevo = true; this.j.inventario.push(item); entro = true; }
 
     if (!entro) {
       if (op.alBuzon !== false) {
@@ -50,11 +50,11 @@ const Inventario = {
 
   notificarObtenido(item) {
     const b = Items.base(item);
-    if (Items.apilable(item)) { Notificaciones.mostrar('+ ' + b.nombre + (item.cantidad > 1 ? ' ×' + item.cantidad : ''), 'info'); return; }
+    const icono = Items.icono(item);
+    if (Items.apilable(item)) { Notificaciones.mostrar(b.nombre + (item.cantidad > 1 ? ' ×' + item.cantidad : ''), 'info', { icono }); return; }
     const r = Items.rareza(item), i = Items.indiceRareza(r.id);
-    if (i >= 3) { Notificaciones.mostrar('¡Objeto ' + r.nombre + ' obtenido! ' + b.nombre, 'rareza-' + r.id); Audio.sonido('raro'); }
-    else if (i >= 2) Notificaciones.mostrar('¡Objeto ' + r.nombre + ' obtenido! ' + b.nombre, 'rareza-' + r.id);
-    else Notificaciones.mostrar('+ ' + b.nombre, 'rareza-' + r.id);
+    if (i >= 3) { Notificaciones.mostrar(b.nombre + ' · ' + r.nombre, 'rareza-' + r.id, { icono }); Audio.sonido('raro'); }
+    else Notificaciones.mostrar(b.nombre + (i >= 2 ? ' · ' + r.nombre : ''), 'rareza-' + r.id, { icono });
   },
 
   /** Quita una cantidad de un objeto apilable por id, o una instancia por uid */
@@ -188,9 +188,15 @@ const Inventario = {
       // Bomba: se lanza hacia donde apuntas (solo en la Torre)
       if (!Torre.dentro()) { Notificaciones.mostrar('Solo se puede usar en la Torre', 'aviso'); return false; }
       this.quitar(uid, 1);
-      Ventana.cerrar();
+      if (Ventana.actual) Ventana.cerrar();
       const j = Mundo.jugador, p = Accion.puntoApuntado(j, 90);
-      Accion.explosion(p.x, p.y, 30, { mult: 1.4 + Torre.piso * 0.05, estado: { id: e.estado, prob: 0.8, turnos: 2 }, nivel: 1 }, '#f08a24');
+      Accion.explosion(p.x, p.y, 30, { mult: 1.4 + Torre.piso * 0.05, estado: { id: e.estado, prob: 0.8, turnos: 2 }, nivel: 1 }, '#f08a24', true);
+      return true;
+    }
+    if (e.mascota) {
+      if (!Mascotas.desbloquear(e.mascota)) return false;
+      this.quitar(uid, 1);
+      HUD.actualizar();
       return true;
     }
     if (e.retorno) {

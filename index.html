@@ -6,9 +6,6 @@
   <meta name="theme-color" content="#161b2e">
   <title>La Torre de los Cien Pisos</title>
   <!-- Fuentes pixel (si no hay internet se usa la monoespaciada del sistema) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,7 +15,8 @@
   <canvas id="carga-lienzo"></canvas>
   <div class="carga-logo">
     <div class="carga-sub">GREMIO DE AVENTUREROS</div>
-    <h1>LA TORRE<span>DE LOS CIEN PISOS</span></h1>
+    <h1>La Torre<span>de los Cien Pisos</span></h1>
+    <div class="carga-tutorial">PRÓLOGO · LA PRUEBA DE LA TORRE</div>
   </div>
   <div class="carga-pie">
     <div class="carga-estado"><span class="carga-texto">Cargando<i>.</i><i>.</i><i>.</i></span><span id="carga-porcentaje">0%</span></div>
@@ -43,31 +41,31 @@
 
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="oculto">
-    <div class="hud-estado panel">
-      <canvas id="hud-retrato" width="64" height="64"></canvas>
-      <div class="hud-info">
-        <div class="hud-nombre"><span id="hud-nombre">—</span><span id="hud-titulo" class="titulo-jugador"></span></div>
-        <div class="hud-nivel">NV <b id="hud-nivel">1</b> · RANGO <b id="hud-rango">F</b></div>
-        <div class="barra barra-vida" id="barra-vida"><div class="relleno"></div><span class="texto"></span></div>
-        <div class="barra barra-mana" id="barra-mana"><div class="relleno"></div><span class="texto"></span></div>
-        <div class="barra barra-xp" id="barra-xp"><div class="relleno"></div><span class="texto"></span></div>
-        <div class="hud-oro"><img class="icono-pixel" data-icono="moneda" alt=""><span id="hud-oro">0</span></div>
-        <div class="hud-buffs" id="hud-buffs"></div>
+    <!-- ===== Barra superior (estilo Lost Ark): hora, avisos, monedas y zona ===== -->
+    <div class="la-superior">
+      <div class="la-sup-izq">
+        <span class="la-reloj" id="la-reloj">00:00</span>
+        <span class="la-sep"></span>
+        <button class="hud-correo oculto" id="hud-correo" title="Tienes cartas sin leer"><img class="icono-pixel" data-icono="sobre" alt=""><span id="hud-correo-num">0</span></button>
+        <button class="hud-red oculto" id="hud-red" title="Mundo en línea (O)"></button>
+        <span class="etiqueta-tutorial oculto" id="hud-tutorial" title="Los 20 pisos de la Torre son el tutorial">TUTORIAL</span>
+      </div>
+      <div class="la-sup-der">
+        <span class="la-moneda" title="Oro"><img class="icono-pixel" data-icono="moneda" alt=""><span id="hud-oro">0</span></span>
+        <span class="la-moneda" title="Puntos del Gremio"><img class="icono-pixel" data-icono="estrella" alt=""><span id="hud-puntos">0</span></span>
+        <span class="la-moneda" title="Nivel de tu mascota"><img class="icono-pixel" data-icono="huella" alt=""><span id="hud-mascota">—</span></span>
+        <span class="la-sep"></span>
+        <span class="la-zona" id="la-zona">—</span>
       </div>
     </div>
 
-    <!-- Misión seguida -->
-    <button class="hud-seguimiento panel oculto" id="hud-seguimiento" title="Diario de misiones (J)"></button>
+    <!-- Misión seguida (a la derecha, como en Lost Ark) -->
+    <button class="hud-seguimiento oculto" id="hud-seguimiento" title="Diario de misiones (J)"></button>
 
-    <!-- Aviso de correo nuevo -->
-    <button class="hud-correo oculto" id="hud-correo" title="Tienes cartas sin leer"><img class="icono-pixel" data-icono="sobre" alt=""><span id="hud-correo-num">0</span></button>
-
-    <!-- Sala en línea -->
-    <button class="hud-red oculto" id="hud-red" title="Sala en línea (O)"></button>
-
-    <div class="hud-minimapa panel" id="hud-minimapa">
+    <div class="hud-minimapa" id="hud-minimapa" title="Mapa (M)">
+      <div class="mm2-cab"><span id="minimapa-zona">—</span><span id="hud-reloj">09:00</span></div>
       <canvas id="minimapa"></canvas>
-      <div class="minimapa-pie"><span id="minimapa-zona">—</span><span id="hud-reloj">09:00</span></div>
+      <div class="mm2-botones"><button id="mm2-mas" title="Acercar">+</button><button id="mm2-menos" title="Alejar">−</button><button id="mm2-mapa" title="Mapa (M)">M</button></div>
     </div>
 
     <!-- Barra del jefe -->
@@ -76,20 +74,41 @@
       <div class="hud-jefe-barra"><div class="hud-jefe-retraso" id="hud-jefe-retraso"></div><div class="hud-jefe-relleno" id="hud-jefe-relleno"></div><div class="hud-jefe-marcas"><i style="left:60%"></i><i style="left:30%"></i></div></div>
     </div>
 
-    <!-- Barra de combate: habilidades 1-4, esquiva y pociones -->
-    <div class="hud-combate" id="hud-combate">
-      <div class="hud-estados-jugador" id="hud-estados-jugador"></div>
-      <div class="hud-ranuras" id="hud-ranuras"></div>
+    <!-- ===== Panel de combate central: efectos, vida | orbe | maná, habilidades | objetos ===== -->
+    <div class="la-dock hud-combate" id="hud-combate">
+      <div class="la-efectos"><div class="hud-estados-jugador" id="hud-estados-jugador"></div><div class="hud-buffs" id="hud-buffs"></div></div>
+      <div class="la-fila">
+        <div class="la-barra barra barra-vida" id="barra-vida"><div class="relleno"></div><span class="texto"></span></div>
+        <div class="la-hueco"></div>
+        <div class="la-barra barra barra-mana" id="barra-mana"><div class="relleno"></div><span class="texto"></span></div>
+      </div>
+      <div class="la-fila">
+        <div class="hud-ranuras la-ranuras-izq" id="hud-ranuras"></div>
+        <div class="la-hueco"></div>
+        <div class="hud-ranuras la-ranuras-der" id="hud-ranuras-der"></div>
+      </div>
+      <div class="la-orbe" title="Tu personaje"><canvas id="hud-retrato" width="64" height="64"></canvas><span class="la-orbe-nivel" id="hud-orbe-nivel">1</span></div>
+      <div class="barra barra-xp la-xp" id="barra-xp"><div class="relleno"></div><span class="texto"></span></div>
     </div>
 
-    <div class="hud-accesos">
-      <button class="boton-acceso" data-acceso="inventario" title="Inventario (I)"><img class="icono-pixel" data-icono="bolsa" alt=""><span class="tecla">I</span></button>
-      <button class="boton-acceso" data-acceso="personaje" title="Personaje (C)"><img class="icono-pixel" data-icono="persona" alt=""><span class="tecla">C</span></button>
-      <button class="boton-acceso" data-acceso="habilidades" title="Habilidades (K)"><img class="icono-pixel" data-icono="estrella" alt=""><span class="tecla">K</span></button>
-      <button class="boton-acceso" data-acceso="misiones" title="Misiones (J)"><img class="icono-pixel" data-icono="pergamino" alt=""><span class="tecla">J</span></button>
-      <button class="boton-acceso" data-acceso="bestiario" title="Bestiario y logros (B)"><img class="icono-pixel" data-icono="libro" alt=""><span class="tecla">B</span></button>
-      <button class="boton-acceso" data-acceso="online" title="Jugar en línea (O)"><img class="icono-pixel" data-icono="grupo" alt=""><span class="tecla">O</span></button>
-      <button class="boton-acceso" data-acceso="ajustes" title="Ajustes (Esc)"><img class="icono-pixel" data-icono="engranaje" alt=""><span class="tecla">Esc</span></button>
+    <!-- ===== Barra inferior: nivel y accesos con nombre ===== -->
+    <div class="la-inferior">
+      <div class="la-inf-izq">
+        <span class="la-dato">Nivel de combate <b id="hud-nivel">1</b></span>
+        <span class="la-dato">Rango <b id="hud-rango">F</b></span>
+        <span class="la-dato la-nombre"><span id="hud-nombre">—</span> <span id="hud-titulo" class="titulo-jugador"></span></span>
+      </div>
+      <div class="hud-accesos la-accesos">
+        <button class="boton-acceso" data-acceso="inventario" title="Inventario (I)"><img class="icono-pixel" data-icono="bolsa" alt=""><span class="la-etq">Inventario</span><span class="tecla">I</span></button>
+        <button class="boton-acceso" data-acceso="personaje" title="Personaje (C)"><img class="icono-pixel" data-icono="persona" alt=""><span class="la-etq">Personaje</span><span class="tecla">C</span></button>
+        <button class="boton-acceso" data-acceso="habilidades" title="Habilidades (K)"><img class="icono-pixel" data-icono="estrella" alt=""><span class="la-etq">Habilidades</span><span class="tecla">K</span></button>
+        <button class="boton-acceso" data-acceso="misiones" title="Misiones (J)"><img class="icono-pixel" data-icono="pergamino" alt=""><span class="la-etq">Misiones</span><span class="tecla">J</span></button>
+        <button class="boton-acceso" data-acceso="bestiario" title="Bestiario (B)"><img class="icono-pixel" data-icono="libro" alt=""><span class="la-etq">Bestiario</span><span class="tecla">B</span></button>
+        <button class="boton-acceso" data-acceso="mascotas" title="Mascotas (N)"><img class="icono-pixel" data-icono="huella" alt=""><span class="la-etq">Mascotas</span><span class="tecla">N</span></button>
+        <button class="boton-acceso" data-acceso="mapa" title="Mapa (—)"><img class="icono-pixel" data-icono="mapa" alt=""><span class="la-etq">Mapa</span><span class="tecla">—</span></button>
+        <button class="boton-acceso" data-acceso="online" title="Comunidad (O)"><img class="icono-pixel" data-icono="grupo" alt=""><span class="la-etq">Comunidad</span><span class="tecla">O</span></button>
+        <button class="boton-acceso" data-acceso="ajustes" title="Menú (Esc)"><img class="icono-pixel" data-icono="engranaje" alt=""><span class="la-etq">Menú</span><span class="tecla">Esc</span></button>
+      </div>
     </div>
   </div>
 
@@ -112,7 +131,10 @@
   <div id="anuncio" class="oculto"></div>
 
   <!-- Nombre de la zona al entrar -->
-  <div id="nombre-zona" class="oculto"><span class="adorno">✦</span><span class="nombre-zona-textos"><span id="nombre-zona-texto"></span><small id="nombre-zona-sub" class="oculto"></small></span><span class="adorno">✦</span></div>
+  <div id="nombre-zona" class="oculto"><span class="nombre-zona-textos"><small class="nz-etiqueta" id="nombre-zona-etiqueta">Zona</small><span id="nombre-zona-texto"></span><span class="nz-filete"><i></i><b>◆</b><i></i></span><small id="nombre-zona-sub" class="oculto"></small></span></div>
+
+  <!-- Bandas de cine (se cierran durante los diálogos) -->
+  <div id="cine" aria-hidden="true"><div class="cine-barra arriba"></div><div class="cine-barra abajo"></div></div>
 
   <!-- ===================== DIÁLOGO ===================== -->
   <div id="dialogo" class="oculto">
@@ -208,32 +230,62 @@
   </div>
 
   <!-- ===================== MENÚ DE PAUSA ===================== -->
+  <!-- ===================== MENÚ DE JUEGO (Esc, estilo Lost Ark) ===================== -->
   <div id="menu-pausa" class="pantalla-modal oculto">
-    <div class="ventana panel ventana-estrecha">
-      <div class="ventana-cabecera"><h3>Pausa</h3></div>
-      <div class="menu-lista">
-        <button class="boton boton-dorado" data-menu="continuar">Continuar</button>
-        <button class="boton" data-menu="online">Jugar en línea</button>
-        <button class="boton" data-menu="bestiario">Bestiario y logros</button>
-        <button class="boton" data-menu="guardar">Guardar partida</button>
-        <button class="boton" data-menu="cargar">Cargar partida</button>
-        <button class="boton" data-menu="pantalla">Pantalla completa</button>
-        <button class="boton boton-peligro" data-menu="borrar">Borrar partida</button>
+    <div class="menu-juego">
+      <div class="mj-cabecera"><span class="mj-adorno"></span><h3>Menú de juego</h3><span class="mj-adorno der"></span><button class="mj-cerrar" data-menu="continuar" aria-label="Cerrar">✕</button></div>
+      <div class="mj-cuerpo">
+        <div class="mj-personaje">
+          <canvas id="mj-figura" width="120" height="150"></canvas>
+          <div class="mj-nivel">Nv. <b id="mj-nivel">1</b> <span id="mj-nombre">—</span></div>
+          <div class="mj-clase" id="mj-clase">—</div>
+          <button class="mj-cambiar" data-menu="personaje">Ver personaje</button>
+        </div>
+        <div class="mj-columnas">
+          <div class="mj-col">
+            <div class="mj-emblema"><img class="icono-pixel" data-icono="estrella" alt=""></div>
+            <div class="mj-col-titulo">Expedición</div>
+            <button class="mj-item" data-menu="logros"><img class="icono-pixel" data-icono="estrella" alt=""><span>Logros y títulos</span></button><button class="mj-item" data-menu="bestiario"><img class="icono-pixel" data-icono="libro" alt=""><span>Bestiario</span><small>B</small></button><button class="mj-item" data-menu="correo"><img class="icono-pixel" data-icono="sobre" alt=""><span>Buzón</span></button><button class="mj-item" data-menu="records"><img class="icono-pixel" data-icono="moneda" alt=""><span>Récords</span></button>
+          </div>
+          <div class="mj-col">
+            <div class="mj-emblema"><img class="icono-pixel" data-icono="persona" alt=""></div>
+            <div class="mj-col-titulo">Personaje</div>
+            <button class="mj-item" data-menu="personaje"><img class="icono-pixel" data-icono="persona" alt=""><span>Personaje</span><small>C</small></button><button class="mj-item" data-menu="inventario"><img class="icono-pixel" data-icono="bolsa" alt=""><span>Inventario</span><small>I</small></button><button class="mj-item" data-menu="habilidades"><img class="icono-pixel" data-icono="estrella" alt=""><span>Habilidades</span><small>K</small></button><button class="mj-item" data-menu="mascotas"><img class="icono-pixel" data-icono="huella" alt=""><span>Mascotas</span><small>N</small></button>
+          </div>
+          <div class="mj-col">
+            <div class="mj-emblema"><img class="icono-pixel" data-icono="mapa" alt=""></div>
+            <div class="mj-col-titulo">Aventura</div>
+            <button class="mj-item" data-menu="mapa"><img class="icono-pixel" data-icono="mapa" alt=""><span>Mapa del mundo</span></button><button class="mj-item" data-menu="misiones"><img class="icono-pixel" data-icono="pergamino" alt=""><span>Misiones</span><small>J</small></button><button class="mj-item" data-menu="huir"><img class="icono-pixel" data-icono="corazon" alt=""><span>Huir de la Torre</span></button>
+          </div>
+          <div class="mj-col">
+            <div class="mj-emblema"><img class="icono-pixel" data-icono="libro" alt=""></div>
+            <div class="mj-col-titulo">Guía</div>
+            <button class="mj-item" data-menu="tutorial"><img class="icono-pixel" data-icono="libro" alt=""><span>Tutorial</span></button><button class="mj-item" data-menu="controles"><img class="icono-pixel" data-icono="engranaje" alt=""><span>Controles</span></button>
+          </div>
+          <div class="mj-col">
+            <div class="mj-emblema"><img class="icono-pixel" data-icono="grupo" alt=""></div>
+            <div class="mj-col-titulo">Comunidad</div>
+            <button class="mj-item" data-menu="online"><img class="icono-pixel" data-icono="grupo" alt=""><span>Mundo en línea</span><small>O</small></button><button class="mj-item" data-menu="jugadores"><img class="icono-pixel" data-icono="grupo" alt=""><span>Jugadores conectados</span></button>
+          </div>
+        </div>
       </div>
-      <div class="ajustes">
-        <label>Música <input type="range" id="ajuste-musica" min="0" max="100"></label>
-        <label>Efectos <input type="range" id="ajuste-efectos" min="0" max="100"></label>
-        <label>Velocidad del texto
-          <select id="ajuste-texto" class="selector"><option value="lento">Lenta</option><option value="normal">Normal</option><option value="rapido">Rápida</option></select>
-        </label>
+      <div class="mj-ajustes oculto" id="mj-ajustes">
+        <div class="ajustes">
+          <label>Música <input type="range" id="ajuste-musica" min="0" max="100"></label>
+          <label>Efectos <input type="range" id="ajuste-efectos" min="0" max="100"></label>
+          <label>Velocidad del texto
+            <select id="ajuste-texto" class="selector"><option value="lento">Lenta</option><option value="normal">Normal</option><option value="rapido">Rápida</option></select>
+          </label>
+        </div>
+        <div class="menu-ayuda" id="mj-controles">
+          <b>Controles</b><br>
+          Moverse: WASD / Flechas · Hablar / abrir: E<br>
+          Atacar: clic izquierdo o Espacio (mantén para seguir) · Apuntar: ratón<br>
+          Esquivar: Shift o clic derecho · Habilidades: 1-4 · Pociones: Q (vida) R (maná) · Bomba F · Antídoto G<br>
+          Inventario I · Personaje C · Habilidades K · Misiones J · Bestiario B · Mascotas N · Minimapa M · En línea O · Menú Esc
+        </div>
       </div>
-      <div class="menu-ayuda">
-        <b>Controles</b><br>
-        Moverse: WASD / Flechas · Hablar / abrir: E<br>
-        Atacar: clic izquierdo o Espacio (mantén para seguir) · Apuntar: ratón<br>
-        Esquivar: Shift o clic derecho · Habilidades: 1-4 · Pociones: Q (vida) R (maná)<br>
-        Inventario I · Personaje C · Habilidades K · Misiones J · Bestiario B · Minimapa M · En línea O · Pausa Esc
-      </div>
+      <div class="mj-pie"><button class="mj-pie-boton " data-menu="continuar"><img class="icono-pixel" data-icono="corazon" alt=""><span>Volver</span></button><button class="mj-pie-boton " data-menu="ajustes"><img class="icono-pixel" data-icono="engranaje" alt=""><span>Ajustes</span></button><button class="mj-pie-boton " data-menu="pantalla"><img class="icono-pixel" data-icono="mapa" alt=""><span>Pantalla completa</span></button><button class="mj-pie-boton " data-menu="guardar"><img class="icono-pixel" data-icono="pergamino" alt=""><span>Guardar</span></button><button class="mj-pie-boton " data-menu="cargar"><img class="icono-pixel" data-icono="libro" alt=""><span>Cargar</span></button><button class="mj-pie-boton peligro" data-menu="borrar"><img class="icono-pixel" data-icono="espada" alt=""><span>Borrar partida</span></button></div>
     </div>
   </div>
 
@@ -279,7 +331,9 @@
 <script src="js/datos/gremio.js"></script>
 <script src="js/datos/iconos.js"></script>
 <script src="js/datos/tiles.js"></script>
+<script src="js/datos/atlas.js"></script>
 <script src="js/datos/mapas.js"></script>
+<script src="js/datos/mundo.js"></script>
 <script src="js/datos/npcs.js"></script>
 <script src="js/datos/dialogos.js"></script>
 <script src="js/datos/lore.js"></script>
@@ -293,13 +347,21 @@
 <script src="js/datos/logros.js"></script>
 <script src="js/datos/musica.js"></script>
 <script src="js/datos/combate.js"></script>
+<script src="js/datos/mascotas.js"></script>
 <!-- Gráficos -->
 <script src="js/graficos/pixel.js"></script>
 <script src="js/graficos/personaje.js"></script>
 <script src="js/graficos/tiles.js"></script>
 <script src="js/graficos/objetos.js"></script>
+<script src="js/graficos/objetos-interiores.js"></script>
+<script src="js/graficos/objetos-atlas.js"></script>
+<script src="js/graficos/atlas.js"></script>
+<script src="js/graficos/iso.js"></script>
+<script src="js/graficos/escena-iso.js"></script>
 <script src="js/graficos/efectos.js"></script>
+  <script src="js/graficos/vfx.js"></script>
 <script src="js/graficos/monstruos.js"></script>
+<script src="js/graficos/objetos-iso.js"></script>
 <script src="js/graficos/superpuesto.js"></script>
 <script src="js/graficos/iconos-pintados.js"></script>
 <script src="js/graficos/marcos-pixel.js"></script>
@@ -313,6 +375,7 @@
 <script src="js/sistemas/torre.js"></script>
 <script src="js/sistemas/accion.js"></script>
 <script src="js/sistemas/misiones.js"></script>
+<script src="js/sistemas/mascotas.js"></script>
 <!-- Mundo -->
 <script src="js/mundo/mapa.js"></script>
 <script src="js/mundo/entidades.js"></script>
@@ -325,10 +388,11 @@
 <script src="js/ui/modal.js"></script>
 <script src="js/ui/dialogo.js"></script>
 <script src="js/ui/hud.js"></script>
-<script src="js/ui/minimapa.js"></script>
+<script src="js/ui/mapa-zona.js"></script>
 <script src="js/ui/creacion.js"></script>
 <script src="js/ui/escena-lore.js"></script>
 <script src="js/ui/pantalla-carga.js"></script>
+<script src="js/ui/tutorial.js"></script>
 <script src="js/ui/paneles.js"></script>
 <script src="js/ui/ventana.js"></script>
 <script src="js/ui/inventario-ui.js"></script>
@@ -337,6 +401,8 @@
 <script src="js/ui/forja-ui.js"></script>
 <script src="js/ui/personaje-ui.js"></script>
 <script src="js/ui/misiones-ui.js"></script>
+<script src="js/ui/mascotas-ui.js"></script>
+<script src="js/ui/mapa-mundo.js"></script>
 <!-- Juego -->
 <script src="js/red/vendor/peerjs.min.js"></script>
 <script src="js/red/p2p.js"></script>

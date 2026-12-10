@@ -67,15 +67,17 @@ const Efectos = {
       c.globalCompositeOperation = 'destination-out';
       for (const l of luces) {
         if (l.soloNoche && mapa.exterior && oscuridad < 0.15) continue;
-        const sx = l.x - camara.x, sy = l.y - camara.y;
-        const radio = l.radio * (l.parpadeo ? 1 + Math.sin(t * 11 + l.x) * 0.05 + Math.sin(t * 23 + l.y) * 0.03 : 1);
-        if (sx < -radio || sy < -radio || sx > ancho + radio || sy > alto + radio) continue;
-        const g = c.createRadialGradient(sx, sy, 0, sx, sy, radio);
+        const q = Iso.p(l.x, l.y), sx = q.x - camara.x, sy = q.y - camara.y;
+        const radio = l.radio * 1.15 * (l.parpadeo ? 1 + Math.sin(t * 11 + l.x) * 0.05 + Math.sin(t * 23 + l.y) * 0.03 : 1);
+        if (sx < -radio * 1.4 || sy < -radio || sx > ancho + radio * 1.4 || sy > alto + radio) continue;
+        c.save(); c.translate(sx, sy); c.scale(1.35, 0.8);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, radio);
         g.addColorStop(0, `rgba(0,0,0,${l.intensidad})`);
         g.addColorStop(0.6, `rgba(0,0,0,${l.intensidad * 0.45})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         c.fillStyle = g;
-        c.fillRect(sx - radio, sy - radio, radio * 2, radio * 2);
+        c.fillRect(-radio, -radio, radio * 2, radio * 2);
+        c.restore();
       }
       ctx.drawImage(this.capaLuz.canvas, 0, 0);
     }
@@ -86,21 +88,25 @@ const Efectos = {
     for (const l of luces) {
       const fuerza = (l.soloNoche ? oscuridad : Math.max(0.12, oscuridad)) * l.intensidad * 0.5;
       if (fuerza < 0.02) continue;
-      const sx = l.x - camara.x, sy = l.y - camara.y;
-      const radio = l.radio * 0.7 * (l.parpadeo ? 1 + Math.sin(t * 9 + l.y) * 0.06 : 1);
-      if (sx < -radio || sy < -radio || sx > ancho + radio || sy > alto + radio) continue;
-      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, radio);
+      const q = Iso.p(l.x, l.y), sx = q.x - camara.x, sy = q.y - camara.y;
+      const radio = l.radio * 0.8 * (l.parpadeo ? 1 + Math.sin(t * 9 + l.y) * 0.06 : 1);
+      if (sx < -radio * 1.4 || sy < -radio || sx > ancho + radio * 1.4 || sy > alto + radio) continue;
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(1.35, 0.8);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, radio);
       g.addColorStop(0, Util.rgba(l.color || P.luz, fuerza));
       g.addColorStop(1, Util.rgba(l.color || P.luz, 0));
       ctx.fillStyle = g;
-      ctx.fillRect(sx - radio, sy - radio, radio * 2, radio * 2);
+      ctx.fillRect(-radio, -radio, radio * 2, radio * 2);
+      ctx.restore();
     }
     ctx.restore();
   },
 
   /* -------------------- Partículas -------------------- */
+  /** Las partículas viven en el espacio de PANTALLA isométrico (sin cámara): se convierten al nacer */
   crear(p) {
     if (this.particulas.length >= this.MAX_PARTICULAS) return;
+    if (!p.iso) { const q = Iso.p(p.x, p.y); p.x = q.x; p.y = q.y; p.iso = true; }
     p.vida = 0;
     this.particulas.push(p);
   },
@@ -116,25 +122,26 @@ const Efectos = {
       // Hojas que caen (de día)
       if (dia > 0.3 && Math.random() < dt * 1.6 * dia) {
         const colores = [P.hierbaClara, '#d9a441', '#c9692f', P.bosqueClaro];
-        this.crear({ tipo: 'hoja', x: camara.x + Math.random() * (ancho + 60), y: camara.y - 6, vx: -8 - Math.random() * 10, vy: 12 + Math.random() * 8,
+        this.crear({ iso: true, tipo: 'hoja', x: camara.x + Math.random() * (ancho + 60), y: camara.y - 6, vx: -8 - Math.random() * 10, vy: 12 + Math.random() * 8,
           max: 7, color: Util.elegir(colores), fase: Math.random() * 6 });
       }
       // Luciérnagas (de noche)
       if (dia < 0.5 && Math.random() < dt * 3 * (1 - dia)) {
-        this.crear({ tipo: 'luciernaga', x: camara.x + Math.random() * ancho, y: camara.y + Math.random() * alto, vx: 0, vy: 0, max: 4 + Math.random() * 3, fase: Math.random() * 6 });
+        this.crear({ iso: true, tipo: 'luciernaga', x: camara.x + Math.random() * ancho, y: camara.y + Math.random() * alto, vx: 0, vy: 0, max: 4 + Math.random() * 3, fase: Math.random() * 6 });
       }
       // Copos sueltos (escarcha)
       if (CONFIG.ESCARCHA && Math.random() < dt * 2.2) {
-        this.crear({ tipo: 'copo', x: camara.x + Math.random() * (ancho + 40), y: camara.y - 4, vx: -4, vy: 10 + Math.random() * 6, max: 9, fase: Math.random() * 6 });
+        this.crear({ iso: true, tipo: 'copo', x: camara.x + Math.random() * (ancho + 40), y: camara.y - 4, vx: -4, vy: 10 + Math.random() * 6, max: 9, fase: Math.random() * 6 });
       }
     } else if (dia > 0.2 && Math.random() < dt * 2) {
       // Polvo flotando en la luz del interior
-      this.crear({ tipo: 'polvo', x: camara.x + Math.random() * ancho, y: camara.y + Math.random() * alto, vx: (Math.random() - 0.5) * 3, vy: -2 + Math.random() * 1, max: 4, fase: Math.random() * 6 });
+      this.crear({ iso: true, tipo: 'polvo', x: camara.x + Math.random() * ancho, y: camara.y + Math.random() * alto, vx: (Math.random() - 0.5) * 3, vy: -2 + Math.random() * 1, max: 4, fase: Math.random() * 6 });
     }
 
     /* ----- Emisores de objetos (humo, chispas) ----- */
     for (const e of mapa.emisores) {
-      if (e.x < camara.x - 80 || e.x > camara.x + ancho + 80 || e.y < camara.y - 120 || e.y > camara.y + alto + 80) continue;
+      const q = Iso.p(e.x, e.y);
+      if (q.x < camara.x - 80 || q.x > camara.x + ancho + 80 || q.y < camara.y - 120 || q.y > camara.y + alto + 80) continue;
       let acum = (this.temporizadores.get(e) || 0) + dt;
       while (acum > e.cada) {
         acum -= e.cada;

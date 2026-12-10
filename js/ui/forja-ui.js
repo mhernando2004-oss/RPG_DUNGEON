@@ -76,23 +76,23 @@ const ForjaUI = {
         const t = (ahora - inicio) / dur;
         ctx.clearRect(0, 0, 96, 56);
         // yunque
-        Pixel.rect(ctx, 30, 36, 36, 6, '#1b1d2b'); Pixel.rect(ctx, 31, 37, 34, 4, '#4b4d5c'); Pixel.rect(ctx, 31, 37, 34, 1, '#8a8ca0');
-        Pixel.rect(ctx, 40, 42, 16, 8, '#1b1d2b'); Pixel.rect(ctx, 41, 42, 14, 7, '#3b3d4c');
-        Pixel.rect(ctx, 24, 38, 7, 3, '#4b4d5c');
+        Pixel.rect(ctx, 30, 36, 36, 6, '#24201d'); Pixel.rect(ctx, 31, 37, 34, 4, '#514d49'); Pixel.rect(ctx, 31, 37, 34, 1, '#9b978f');
+        Pixel.rect(ctx, 40, 42, 16, 8, '#24201d'); Pixel.rect(ctx, 41, 42, 14, 7, '#423e3a');
+        Pixel.rect(ctx, 24, 38, 7, 3, '#514d49');
         // pieza al rojo
         const brillo = t < 0.8 ? '#f08a24' : colorRareza;
-        Pixel.rect(ctx, 38, 33, 20, 3, brillo); Pixel.rect(ctx, 40, 32, 16, 1, '#ffd85a');
+        Pixel.rect(ctx, 38, 33, 20, 3, brillo); Pixel.rect(ctx, 40, 32, 16, 1, '#eecf6b');
         // martillo: tres golpes
         const golpe = (t * 3) % 1;
         const ang = t < 0.85 ? (golpe < 0.6 ? -1.2 + golpe / 0.6 * 1.25 : 0.05 - (golpe - 0.6) * 3) : -1.2;
         ctx.save(); ctx.translate(70, 34); ctx.rotate(ang);
-        Pixel.rect(ctx, -2, -1, 22, 3, '#8f5c34'); Pixel.rect(ctx, -10, -5, 9, 10, '#1b1d2b'); Pixel.rect(ctx, -9, -4, 7, 8, '#6b6e80');
+        Pixel.rect(ctx, -2, -1, 22, 3, '#8f5c34'); Pixel.rect(ctx, -10, -5, 9, 10, '#24201d'); Pixel.rect(ctx, -9, -4, 7, 8, '#7b7770');
         ctx.restore();
         if (golpe > 0.55 && golpe < 0.62 && t < 0.85) {
           Audio.sonido('martillo');
           for (let i = 0; i < 10; i++) chispas.push({ x: 48, y: 33, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 3, v: 1 });
         }
-        for (const c of chispas) { c.x += c.vx; c.y += c.vy; c.vy += 0.15; c.v -= 0.04; if (c.v > 0) Pixel.rect(ctx, c.x, c.y, 1, 1, c.v > 0.5 ? '#ffd85a' : '#f08a24'); }
+        for (const c of chispas) { c.x += c.vx; c.y += c.vy; c.vy += 0.15; c.v -= 0.04; if (c.v > 0) Pixel.rect(ctx, c.x, c.y, 1, 1, c.v > 0.5 ? '#eecf6b' : '#f08a24'); }
         // destello final
         if (t > 0.8 && item) {
           const g = ctx.createRadialGradient(48, 33, 0, 48, 33, 40);

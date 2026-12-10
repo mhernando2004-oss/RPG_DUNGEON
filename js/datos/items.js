@@ -16,13 +16,24 @@
 /** Rarezas: multiplicador de estadísticas, nº de bonificaciones aleatorias,
     huecos para gemas y probabilidad (en %) al forjar o al soltar botín */
 const RAREZAS = [
-  { id: 'comun',      nombre: 'Común',      mult: 1.00, bonus: 0, huecos: 0, prob: 52 },
-  { id: 'pococomun',  nombre: 'Poco común', mult: 1.15, bonus: 1, huecos: 0, prob: 27 },
-  { id: 'raro',       nombre: 'Raro',       mult: 1.32, bonus: 2, huecos: 1, prob: 13 },
-  { id: 'epico',      nombre: 'Épico',      mult: 1.55, bonus: 3, huecos: 1, prob: 6 },
-  { id: 'legendario', nombre: 'Legendario', mult: 1.80, bonus: 4, huecos: 2, prob: 1.7 },
-  { id: 'mitico',     nombre: 'Mítico',     mult: 2.10, bonus: 5, huecos: 3, prob: 0.3 }
+  { id: 'comun',      nombre: 'Común',      mult: 1.00, bonus: 0, huecos: 0, prob: 64 },
+  { id: 'pococomun',  nombre: 'Poco común', mult: 1.15, bonus: 1, huecos: 0, prob: 25 },
+  { id: 'raro',       nombre: 'Raro',       mult: 1.32, bonus: 2, huecos: 1, prob: 8 },
+  { id: 'epico',      nombre: 'Épico',      mult: 1.55, bonus: 3, huecos: 1, prob: 2.4 },
+  { id: 'legendario', nombre: 'Legendario', mult: 1.80, bonus: 4, huecos: 2, prob: 0.5 },
+  { id: 'mitico',     nombre: 'Mítico',     mult: 2.10, bonus: 5, huecos: 3, prob: 0.08 }
 ];
+
+/** Economía y peso del equipo (dificultad) */
+const ECONOMIA = {
+  MULT_EQUIPO: 1.8,        // las estadísticas del equipo cuentan casi el doble: equiparse bien es clave
+  MULT_PRECIO_COMPRA: 2.5, // todo cuesta mucho más en las tiendas
+  MULT_FORJA_ORO: 2.5,     // forjar cuesta más oro...
+  MULT_FORJA_MATERIALES: 2,//  ...y el doble de materiales
+  MULT_BOTIN: 0.55,        // los monstruos sueltan menos objetos
+  PROB_EQUIPO: 0.035,      // probabilidad base de soltar una pieza de equipo
+  MULT_ORO: 0.6            // y menos oro
+};
 
 /** Color de cada rareza (marcos, brillos y botín en el suelo) */
 const COLOR_RAREZA = {
@@ -136,6 +147,10 @@ const CATALOGO = {
   pocion_pequena: { nombre: 'Poción pequeña', tipo: 'consumible', precio: 25, icono: 'pocion', colores: { p: '#e0484f', P: '#8f2430' }, efecto: { curar: 60 }, desc: 'Recupera 60 de vida.' },
   pocion:         { nombre: 'Poción', tipo: 'consumible', precio: 70, icono: 'pocion', colores: { p: '#ff6b7a', P: '#b0283a' }, efecto: { curar: 160 }, desc: 'Recupera 160 de vida.' },
   pocion_mana:    { nombre: 'Poción de maná', tipo: 'consumible', precio: 40, icono: 'pocion', colores: { p: '#5b9cf0', P: '#2f5aa8' }, efecto: { mana: 50 }, desc: 'Recupera 50 de maná.' },
+  huevo_slimito:    { nombre: 'Huevo de Slimito', tipo: 'consumible', precio: 600, icono: 'huevo', colores: { p: '#bfffa0', P: '#3f8a3a', s: '#6fd36a' }, efecto: { mascota: 'slimito' }, desc: 'Úsalo para conseguir la mascota Slimito: +vida, +defensa y te cura en combate.' },
+  huevo_buho:       { nombre: 'Huevo de Búho', tipo: 'consumible', precio: 1000, icono: 'huevo', colores: { p: '#ecdcaa', P: '#9c6538', s: '#5c3820' }, efecto: { mascota: 'buho' }, desc: 'Úsalo para conseguir la mascota Búho sabio: lanza plumas y te devuelve maná.' },
+  huevo_lobezno:    { nombre: 'Huevo de Lobezno', tipo: 'consumible', precio: 400, icono: 'huevo', colores: { p: '#d4d8e2', P: '#5d6270', s: '#9aa0ad' }, efecto: { mascota: 'lobezno' }, desc: 'Muy raro. Úsalo para conseguir la mascota Lobezno: +ataque y muerde a los monstruos.' },
+  huevo_dragoncito: { nombre: 'Huevo de Dragoncito', tipo: 'consumible', precio: 2500, icono: 'huevo', colores: { p: '#f2c14e', P: '#8f2430', s: '#e0484f' }, efecto: { mascota: 'dragoncito' }, desc: 'Legendario. Úsalo para conseguir la mascota Dragoncito: escupe fuego.' },
   antidoto:       { nombre: 'Antídoto', tipo: 'consumible', precio: 30, icono: 'pocion', colores: { p: '#7dffa0', P: '#2f8a4a' }, efecto: { limpiar: true, curar: 20 }, desc: 'Cura veneno, quemadura y sangrado.' },
   bomba_fuego:    { nombre: 'Bomba de fuego', tipo: 'consumible', precio: 60, icono: 'bomba', colores: { p: '#3b3d4c', P: '#1b1d2b', s: '#f08a24' }, efecto: { dano: 45, estado: 'quemadura', todos: true }, desc: 'Lánzala hacia donde apuntes: explota y quema a los monstruos. Solo en la Torre.' },
   elixir_fuerza:  { nombre: 'Elixir de fuerza', tipo: 'consumible', precio: 120, icono: 'elixir', colores: { p: '#f08a24', P: '#a8481c' }, efecto: { buff: { id: 'fuerza', nombre: 'Fuerza', stats: { ataque: 8 }, segundos: 180 } }, desc: '+8 ataque durante 3 minutos.' },
@@ -168,6 +183,8 @@ const CATALOGO = {
   diamante:  { nombre: 'Diamante', tipo: 'gema', precio: 120, icono: 'gema', colores: { p: '#f0fbff', P: '#8fb8d0' }, gema: { velocidad: 3 } },
 
   /* ======================= MISIÓN ======================= */
+  mapa_iria: { nombre: 'Mapa de Iria', tipo: 'mision', precio: 0, icono: 'pergamino', colores: { p: '#ecd9a8', P: '#9a7a48' }, desc: 'Un mapa a medio dibujar del Bosque Susurrante. En una esquina, una torre diminuta rodeada de árboles.' },
+  insignia_alada: { nombre: 'Insignia alada', tipo: 'mision', precio: 0, icono: 'amuleto', colores: { p: '#d8dce8', P: '#7a8098', s: '#c9a24a' }, desc: 'Plata vieja con una torre y un ala grabadas. Tiene un arañazo en el borde.' },
   colgante_plata: { nombre: 'Colgante de plata', tipo: 'mision', precio: 0, icono: 'amuleto', colores: { p: '#e6eaf5', P: '#8f98b0', s: '#5b9cf0' }, desc: 'El colgante que perdió el nieto de Gregor.' }
 };
 

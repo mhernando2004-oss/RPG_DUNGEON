@@ -32,6 +32,13 @@ const Misiones = {
 
   def(id) { return MISIONES[id] || DIARIAS.find(d => d.id === id); },
 
+  /** Misión a seguir cuando la actual termina: principal > secundaria > tablón > diaria */
+  siguienteSeguida() {
+    const prio = { principal: 0, secundaria: 1, tablon: 2 };
+    const ids = Object.keys(this.m.activas).sort((a, b) => (prio[(MISIONES[a] || {}).tipo] ?? 3) - (prio[(MISIONES[b] || {}).tipo] ?? 3));
+    return ids[0] || null;
+  },
+
   /** Estado: bloqueada | disponible | activa | lista | completada */
   estado(id) {
     const def = this.def(id), m = this.m;
@@ -51,9 +58,10 @@ const Misiones = {
     const act = this.m.activas[id];
     if (o.tipo === 'piso') return Math.min(o.piso, Juego.datos.records.pisoMaximo) >= o.piso ? 1 : 0;
     if (o.tipo === 'recolectar') return Math.min(o.cantidad, Inventario.contar(o.objeto));
+    if (o.tipo === 'visitar') return Juego.datos.flags['visitado_' + o.mapa] ? 1 : 0;
     return act ? act.progreso[i] || 0 : 0;
   },
-  metaObjetivo(o) { return o.tipo === 'piso' || o.tipo === 'jefe' ? 1 : (o.cantidad || 1); },
+  metaObjetivo(o) { return o.tipo === 'piso' || o.tipo === 'jefe' || o.tipo === 'visitar' ? 1 : (o.cantidad || 1); },
   objetivosCumplidos(id) { return this.def(id).objetivos.every((o, i) => this.valorObjetivo(id, i) >= this.metaObjetivo(o)); },
 
   avanzar(coincide) {
@@ -77,7 +85,8 @@ const Misiones = {
     if (this.estado(id) !== 'disponible') return false;
     const def = this.def(id);
     this.m.activas[id] = { progreso: def.objetivos.map(() => 0) };
-    if (!this.m.seguida || !this.m.activas[this.m.seguida]) this.m.seguida = id;
+    const prio = (x) => ({ principal: 0, secundaria: 1, tablon: 2 })[(MISIONES[x] || {}).tipo] ?? 3;
+    if (!this.m.seguida || !this.m.activas[this.m.seguida] || prio(id) < prio(this.m.seguida)) this.m.seguida = id;
     Notificaciones.mostrar('Nueva misión: ' + def.nombre, 'info');
     Audio.sonido('carta');
     HUD.actualizarSeguimiento();
@@ -87,7 +96,7 @@ const Misiones = {
 
   abandonar(id) {
     delete this.m.activas[id];
-    if (this.m.seguida === id) this.m.seguida = Object.keys(this.m.activas)[0] || null;
+    if (this.m.seguida === id) this.m.seguida = this.siguienteSeguida();
     HUD.actualizarSeguimiento();
   },
 
@@ -98,7 +107,7 @@ const Misiones = {
     for (const o of def.objetivos) if (o.tipo === 'recolectar') Inventario.quitar(o.objeto, o.cantidad);
     delete this.m.activas[id];
     this.m.completadas[id] = (this.m.completadas[id] || 0) + 1;
-    if (this.m.seguida === id) this.m.seguida = Object.keys(this.m.activas)[0] || null;
+    if (this.m.seguida === id) this.m.seguida = this.siguienteSeguida();
     const r = def.recompensa || {};
     Notificaciones.mostrar('¡Misión completada: ' + def.nombre + '!', 'especial');
     Audio.sonido('victoria');
@@ -225,6 +234,7 @@ const Misiones = {
       case 'habilidad': return npc('entrenador');
       case 'posada': return npc('posadera');
       case 'hablar': return null;
+      case 'visitar': return Torre.dentro() ? null : (Mundo.mapa && Mundo.mapa.id === o.mapa ? null : { mapa: 'claro', x: 8 * T, y: 29.5 * T });
       default: return torre;
     }
   },
@@ -244,6 +254,10 @@ const Misiones = {
     if (d.mapa === mapaActual) return d;
     const T = CONFIG.TILE;
     if (mapaActual === 'gremio') return { x: 13 * T, y: 16.2 * T };            // salida del gremio
+    if (mapaActual !== 'torre' && mapaActual !== 'claro') {                  // banco, posada, habitación: a la salida
+      const s = Mundo.mapa.objetos.find(o => o.tipo === 'salida');
+      return s ? { x: s.px + s.w * T / 2, y: s.py - 4 } : null;
+    }
     if (mapaActual === 'torre') {
       const p = Mundo.mapa.objetos.find(o => o.tipo === 'portal');
       return p ? { x: p.px + 16, y: p.py - 4 } : null;

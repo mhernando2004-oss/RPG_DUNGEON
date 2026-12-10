@@ -33,13 +33,15 @@ class Personaje {
   /** Dirección a partir de un vector de movimiento */
   static direccionDe(vx, vy, actual) {
     if (Math.abs(vx) < 0.01 && Math.abs(vy) < 0.01) return actual;
-    if (Math.abs(vx) > Math.abs(vy)) return vx < 0 ? 'izquierda' : 'derecha';
-    return vy < 0 ? 'arriba' : 'abajo';
+    // La dirección del sprite se decide en PANTALLA (vista isométrica)
+    const s = Iso.vPant(vx, vy);
+    if (Math.abs(s.x) > Math.abs(s.y) * 1.05) return s.x < 0 ? 'izquierda' : 'derecha';
+    return s.y < 0 ? 'arriba' : 'abajo';
   }
 
   dibujar(ctx, camara, apariencia, opciones) {
-    const sx = Math.round(this.x - camara.x), sy = Math.round(this.y - camara.y);
-    if (!this.sentado) Pixel.sombra(ctx, sx, sy, 6, 2);
+    const q = Iso.pant(this.x, this.y, camara), sx = q.x, sy = q.y;
+    if (!this.sentado) Pixel.sombra(ctx, sx, sy, 7, 3);
     const sprite = Sprites.obtener(apariencia, {
       dir: this.dir, fotograma: this.fotograma, clase: opciones.clase,
       accesorios: opciones.accesorios, sentado: this.sentado, equipo: opciones.equipo
@@ -92,7 +94,7 @@ class Jugador extends Personaje {
       return;
     }
 
-    const eje = conEntrada ? Entrada.eje() : { x: 0, y: 0 };
+    const eje = conEntrada ? Entrada.ejeMundo() : { x: 0, y: 0 };
     // Al atacar cuerpo a cuerpo se camina más despacio
     const lento = this.anim && this.anim.tipo !== 'disparo' ? 0.45 : this.anim ? 0.75 : 1;
     const vel = CONFIG.VELOCIDAD_JUGADOR * lento;

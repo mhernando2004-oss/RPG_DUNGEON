@@ -33,13 +33,18 @@ const Camara = {
     this.x = this.objetivoX; this.y = this.objetivoY;
   },
 
+  /** px, py: punto del MUNDO a centrar. La cámara vive en el espacio isométrico de pantalla. */
   calcularObjetivo(px, py, mapa) {
-    let x = px - this.ancho / 2, y = py - this.alto / 2;
-    // Si el mapa es más pequeño que la vista, se centra
-    if (mapa.anchoPx <= this.ancho) x = (mapa.anchoPx - this.ancho) / 2;
-    else x = Util.limitar(x, 0, mapa.anchoPx - this.ancho);
-    if (mapa.altoPx <= this.alto) y = (mapa.altoPx - this.alto) / 2;
-    else y = Util.limitar(y, 0, mapa.altoPx - this.alto);
+    const q = Iso.p(px, py);
+    let x = q.x - this.ancho / 2, y = q.y - this.alto / 2;
+    // Límites: el rombo del mapa con un margen (en exteriores se ve el bosque de alrededor)
+    const m = mapa.exterior ? 70 : 30;
+    const minX = -mapa.altoPx - m, maxX = mapa.anchoPx + m;
+    const minY = -m - 50, maxY = (mapa.anchoPx + mapa.altoPx) / 2 + m;
+    if (maxX - minX <= this.ancho) x = (minX + maxX - this.ancho) / 2;
+    else x = Util.limitar(x, minX, maxX - this.ancho);
+    if (maxY - minY <= this.alto) y = (minY + maxY - this.alto) / 2;
+    else y = Util.limitar(y, minY, maxY - this.alto);
     this.objetivoX = x; this.objetivoY = y;
   },
 

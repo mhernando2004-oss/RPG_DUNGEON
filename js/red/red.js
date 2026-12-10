@@ -79,7 +79,7 @@ const Red = {
 
   perfil() {
     const j = Juego.datos.jugador;
-    return { nombre: j.nombre, clase: j.clase, apariencia: j.apariencia, equipo: Sprites.equipoDe(j), nivel: j.nivel };
+    return { nombre: j.nombre, clase: j.clase, apariencia: j.apariencia, equipo: Sprites.equipoDe(j), nivel: j.nivel, mascota: Mascotas.perfil() };
   },
 
   async crearSala() {
@@ -400,7 +400,7 @@ const Red = {
   /** Si no mando en esta zona, el daño que hago se lo envío a quien manda */
   debeEnviarGolpe(e, dano, critico, op) {
     if (!this.conectado || this.esAutoridad() || op.remoto) return false;
-    const o = op.origen || { x: Mundo.jugador.x, y: Mundo.jugador.y - 7 };
+    const o = op.origen || { x: Mundo.jugador.x - 7, y: Mundo.jugador.y - 7 };
     this.enviar(this.autoridades[this.zonaActual()], 'dano', {
       nid: e.nid, dano, critico, estado: op.estado || null, nivel: op.nivel || 1, aturdeSeg: op.aturdeSeg || 0,
       empuje: op.empuje || 40, origen: { x: Math.round(o.x), y: Math.round(o.y) }
@@ -511,6 +511,17 @@ class JugadorRemoto extends Personaje {
     }
     if (this.anim) { this.anim.t += dt; if (this.anim.t >= this.anim.dur) this.anim = null; }
     this.animar(dt);
+    // Su mascota le sigue (solo visual)
+    if (this.perfil && this.perfil.mascota) {
+      const m = this.mascota || (this.mascota = { x: this.x - 12, y: this.y + 2 });
+      const d = Iso.vMundo(...({ abajo: [0, 1], arriba: [0, -1], izquierda: [-1, 0], derecha: [1, 0] }[this.dir] || [0, 1]));
+      const tx = this.x - d.x * 16 + (d.y ? -12 : 0), ty = this.y - d.y * 12 + 2;
+      const k = 1 - Math.pow(0.02, dt);
+      if (Util.distancia(m.x, m.y, this.x, this.y) > 200) { m.x = tx; m.y = ty; }
+      m.mov = Math.hypot(tx - m.x, ty - m.y) > 3;
+      if (Math.abs(tx - m.x) > 1) m.izq = tx < m.x;
+      m.x += (tx - m.x) * k; m.y += (ty - m.y) * k;
+    }
   }
 
   get caja() { return { x: this.x - 5, y: this.y - 5, w: 10, h: 6 }; }
@@ -520,7 +531,9 @@ class JugadorRemoto extends Personaje {
     const op = { clase: this.perfil.clase, equipo: this.perfil.equipo };
     if (this.muerto) op.alpha = 0.45;
     if (this.anim) { const p = this.anim.t / this.anim.dur, f = Math.sin(p * Math.PI) * 2; op.dx = Math.round(Math.cos(this.anim.ang) * f); op.dy = Math.round(Math.sin(this.anim.ang) * f); }
+    if (this.perfil.mascota && this.mascota && this.mascota.y < this.y) Mascotas.dibujarEn(ctx, cam, this.perfil.mascota.id, this.mascota.x, this.mascota.y, Juego.t, this.mascota.izq, this.mascota.mov);
     super.dibujar(ctx, cam, this.perfil.apariencia, op);
+    if (this.perfil.mascota && this.mascota && this.mascota.y >= this.y) Mascotas.dibujarEn(ctx, cam, this.perfil.mascota.id, this.mascota.x, this.mascota.y, Juego.t, this.mascota.izq, this.mascota.mov);
   }
 }
 

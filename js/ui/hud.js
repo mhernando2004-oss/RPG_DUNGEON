@@ -30,8 +30,11 @@ const HUD = {
     document.getElementById('controles-tactiles').classList.add('oculto');
   },
 
+  /** M o clic en el minimapa: abre (o cierra) el mapa de la zona */
   alternarMinimapa() {
-    document.getElementById('hud-minimapa').classList.toggle('grande');
+    if (Ventana.abierta('mapaMundo')) { Ventana.cerrar(); return; }
+    MapaMundo.abrir(false, 'zona');
+    return;
   },
 
   /** Refresca todos los valores desde Juego.datos */
@@ -43,6 +46,10 @@ const HUD = {
     document.getElementById('hud-nombre').textContent = j.nombre;
     document.getElementById('hud-titulo').textContent = j.titulo ? '«' + j.titulo + '»' : '';
     document.getElementById('hud-nivel').textContent = j.nivel;
+    document.getElementById('hud-orbe-nivel').textContent = j.nivel;
+    document.getElementById('hud-puntos').textContent = d.puntosGremio || 0;
+    const mas = Mascotas.activa();
+    document.getElementById('hud-mascota').textContent = mas ? MASCOTAS[mas].nombre + ' Nv' + Mascotas.nivel(mas) : '—';
     document.getElementById('hud-rango').textContent = j.rango;
     document.getElementById('hud-oro').textContent = j.oro;
     this.barra('barra-vida', j.vida, t.vida);
@@ -51,6 +58,7 @@ const HUD = {
     Sprites.retrato(document.getElementById('hud-retrato'), j.apariencia, { clase: j.clase });
     this.pintarBuffs();
     this.prepararRanuras();
+    document.getElementById('hud-tutorial').classList.toggle('oculto', !!d.flags.tutorialCompletado);
     // Avisos de puntos sin gastar
     document.querySelector('.boton-acceso[data-acceso="personaje"]').classList.toggle('con-aviso', j.puntosAtributo > 0);
     document.querySelector('.boton-acceso[data-acceso="habilidades"]').classList.toggle('con-aviso', j.puntosHabilidad > 0);
@@ -72,7 +80,12 @@ const HUD = {
     const s = Misiones.textoSeguimiento();
     if (!s) { caja.classList.add('oculto'); return; }
     caja.classList.remove('oculto');
-    caja.innerHTML = `<b>◆ ${UI.esc(s.nombre)}</b><span>${UI.esc(s.texto)}</span>`;
+    const def = Misiones.def(Misiones.seguida()) || {};
+    if (!MISIONES[Misiones.seguida()]) def.tipo = 'diaria';
+    const etiqueta = def.tipo === 'principal' ? (def.capitulo || 'Historia') : def.tipo === 'secundaria' ? 'Encargo' : def.tipo === 'diaria' ? 'Diaria' : 'Tablón';
+    const lista = Misiones.estado(Misiones.seguida()) === 'lista';
+    caja.className = 'hud-seguimiento tipo-' + (def.tipo || 'tablon') + (lista ? ' lista' : '');
+    caja.innerHTML = `<small>${UI.esc(etiqueta)}</small><b>${UI.esc(s.nombre)}</b><span><i>${lista ? '✔' : '◇'}</i>${UI.esc(s.texto)}</span>`;
   },
 
   pintarBuffs() {
@@ -84,7 +97,7 @@ const HUD = {
   /* ------------------------- Combate en tiempo real ------------------------- */
   /** Crea las ranuras de la barra de combate (habilidades 1-4, esquiva y pociones) */
   prepararRanuras() {
-    const cont = document.getElementById('hud-ranuras');
+    const cont = document.getElementById('hud-ranuras'), contDer = document.getElementById('hud-ranuras-der');
     const barra = Accion.barra();
     const clave = barra.map(id => id + (Accion.aprendida(id) ? 1 : 0)).join(',') + '|' + Juego.datos.jugador.clase;
     if (this._claveRanuras === clave) { this.refrescarPociones(); return; }
@@ -99,17 +112,23 @@ const HUD = {
         <span class="tecla">${i + 1}</span>${ok ? `<span class="ranura-coste">${Progresion.valor(h.coste, Progresion.nivelHabilidad(id))}</span>` : h ? `<span class="ranura-nivel">Nv${h.requiere.nivel}</span>` : ''}</div>`;
     }
     html += `<div class="ranura ranura-esquiva" data-ranura="esquiva" title="Esquivar (Shift / clic derecho)"><span class="ranura-simbolo">»</span><span class="ranura-cd"></span><span class="tecla">⇧</span></div>`;
+    cont.innerHTML = html;
+    html = '';
     html += `<div class="ranura ranura-pocion" data-ranura="pocion" title="Poción de vida (Q)"><img src="${Items.icono('pocion_pequena')}" alt=""><span class="ranura-num" id="num-pocion"></span><span class="tecla">Q</span></div>`;
     html += `<div class="ranura ranura-pocion" data-ranura="mana" title="Poción de maná (R)"><img src="${Items.icono('pocion_mana')}" alt=""><span class="ranura-num" id="num-mana"></span><span class="tecla">R</span></div>`;
-    cont.innerHTML = html;
-    cont.querySelectorAll('.ranura').forEach(r => r.addEventListener('click', () => {
+    html += `<div class="ranura ranura-pocion" data-ranura="bomba" title="Bomba de fuego (F): se lanza hacia el ratón"><img src="${Items.icono('bomba_fuego')}" alt=""><span class="ranura-num" id="num-bomba"></span><span class="tecla">F</span></div>`;
+    html += `<div class="ranura ranura-pocion" data-ranura="antidoto" title="Antídoto (G): quita veneno, quemadura y sangrado"><img src="${Items.icono('antidoto')}" alt=""><span class="ranura-num" id="num-antidoto"></span><span class="tecla">G</span></div>`;
+    contDer.innerHTML = html;
+    const todas = [...cont.querySelectorAll('.ranura'), ...contDer.querySelectorAll('.ranura')];
+    todas.forEach(r => r.addEventListener('click', () => {
       const k = r.dataset.ranura;
       if (k === 'pocion') Entrada.pulsaciones.add('pocion');
       else if (k === 'mana') Entrada.pulsaciones.add('pocionMana');
       else if (k === 'esquiva') Entrada.pulsaciones.add('esquivar');
+      else if (k === 'bomba' || k === 'antidoto') Entrada.pulsaciones.add(k);
       else Entrada.pulsaciones.add('habilidad' + (+k + 1));
     }));
-    this._ranuras = [...cont.querySelectorAll('.ranura')];
+    this._ranuras = todas;
     document.getElementById('bt-pocion-img').src = Items.icono('pocion_pequena');
     // Iconos de los botones táctiles de habilidad
     document.querySelectorAll('.bt-hab').forEach(b => {
@@ -126,6 +145,9 @@ const HUD = {
     const p = document.getElementById('num-pocion'), m = document.getElementById('num-mana');
     if (p) p.textContent = n(['pocion_pequena', 'pocion']);
     if (m) m.textContent = n(['pocion_mana']);
+    const b = document.getElementById('num-bomba'), a = document.getElementById('num-antidoto');
+    if (b) b.textContent = n(['bomba_fuego']);
+    if (a) a.textContent = n(['antidoto']);
   },
 
   /** Barras de vida y maná + enfriamientos (cada fotograma, solo toca el DOM si algo cambia) */
@@ -148,12 +170,13 @@ const HUD = {
       const k = r.dataset.ranura;
       let resto = 0, total = 1, sinMana = false;
       if (k === 'esquiva') { resto = jug.cdEsquiva; total = COMBATE.ESQUIVA.enfriamiento; }
-      else if (k !== 'pocion' && k !== 'mana') {
+      else if (!['pocion', 'mana', 'bomba', 'antidoto'].includes(k)) {
         const id = barra[+k];
         if (!id || !Accion.aprendida(id)) return;
         resto = jug.cdHab[id] || 0; total = HABILIDADES_RT[id].enfriamiento;
         sinMana = j.mana < Progresion.valor(HABILIDADES[id].coste, Progresion.nivelHabilidad(id));
       } else return;
+      if (k === 'bomba' || k === 'antidoto') return;
       const pct = Math.round((resto / total) * 50) * 2;
       if (r._pct !== pct) {
         r._pct = pct;
@@ -243,6 +266,9 @@ const HUD = {
     const h = Juego.datos.mundo.hora;
     const icono = (h >= 6 && h < 20) ? '☀' : '☾';
     // En la Torre se muestra cuántos monstruos quedan
+    const ahora = new Date();
+    document.getElementById('la-reloj').textContent = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+    if (Mundo.mapa) document.getElementById('la-zona').textContent = Mundo.mapa.nombre;
     document.getElementById('hud-reloj').textContent = Torre.dentro()
       ? (Torre.restantes() ? '⚔ ' + Torre.restantes() : '✔ despejado')
       : icono + ' ' + Util.formatearHora(h);

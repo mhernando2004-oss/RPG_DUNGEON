@@ -56,6 +56,9 @@ const Stats = {
     return s;
   },
 
+  /** Bonificación de la mascota que te acompaña */
+  mascota(j) { return typeof Mascotas !== 'undefined' ? Mascotas.bonus(j) : this.vacio(); },
+
   buffs(j) {
     const s = this.vacio();
     for (const b of j.buffs || []) this.sumar(s, b.stats);
@@ -64,7 +67,7 @@ const Stats = {
 
   desglose(j) {
     const base = this.base(j), atributos = this.atributos(j), equipo = this.equipo(j);
-    const bonos = this.sumar(this.sumar(this.sets(j), this.pasivas(j)), this.buffs(j));
+    const bonos = this.sumar(this.sumar(this.sumar(this.sets(j), this.pasivas(j)), this.buffs(j)), this.mascota(j));
     const total = this.redondear(this.sumar(this.sumar(this.sumar(this.sumar(this.vacio(), base), atributos), equipo), bonos));
     return { base: this.redondear({ ...base }), atributos: this.redondear({ ...atributos }), equipo, bonos: this.redondear({ ...bonos }), total };
   },

@@ -13,14 +13,14 @@ const Progresion = {
       j.xp -= xpParaNivel(j.nivel);
       j.nivel++;
       j.puntosAtributo += PUNTOS_ATRIBUTO_POR_NIVEL;
-      j.puntosHabilidad += PUNTOS_HABILIDAD_POR_NIVEL;
+      if (j.nivel % 2 === 0) j.puntosHabilidad += PUNTOS_HABILIDAD_POR_NIVEL;   // un punto cada 2 niveles
       subidas++;
     }
     if (subidas) {
       const t = Stats.total(j);
       j.vida = t.vida; j.mana = t.mana;
       Notificaciones.mostrar('¡Nivel ' + j.nivel + '!', 'especial');
-      Notificaciones.mostrar('+' + (PUNTOS_ATRIBUTO_POR_NIVEL * subidas) + ' puntos de atributo · +' + subidas + ' de habilidad', 'exito');
+      Notificaciones.mostrar('+' + (PUNTOS_ATRIBUTO_POR_NIVEL * subidas) + ' puntos de atributo' + (j.nivel % 2 === 0 ? ' · +1 de habilidad' : ''), 'exito');
       Audio.sonido('nivel');
       Eventos.emitir('nivelSubido', { nivel: j.nivel });
     }
@@ -57,13 +57,16 @@ const Progresion = {
 
   /* ------------------------- Habilidades ------------------------- */
   nivelHabilidad(id) { return this.j.habilidades[id] || 0; },
+  /** Aprender cuesta 1 punto; subir a nivel 2 cuesta 2 y a nivel 3 cuesta 3 */
+  costeHabilidad(id) { return this.nivelHabilidad(id) + 1; },
 
   /** ¿Se puede aprender/mejorar? Devuelve el motivo si no */
   motivoNoAprender(id) {
     const h = HABILIDADES[id], j = this.j;
     const n = this.nivelHabilidad(id);
     if (n >= h.nivelMax) return 'Nivel máximo';
-    if (j.puntosHabilidad <= 0) return 'Sin puntos de habilidad';
+    const coste = this.costeHabilidad(id);
+    if (j.puntosHabilidad < coste) return 'Necesitas ' + coste + ' punto' + (coste > 1 ? 's' : '') + ' de habilidad';
     const req = h.requiere || {};
     if (req.nivel && j.nivel < req.nivel) return 'Requiere nivel ' + req.nivel;
     if (req.habilidad && !this.nivelHabilidad(req.habilidad)) return 'Requiere ' + HABILIDADES[req.habilidad].nombre;
@@ -74,8 +77,8 @@ const Progresion = {
     const motivo = this.motivoNoAprender(id);
     if (motivo) { Notificaciones.mostrar(motivo, 'aviso'); return false; }
     const j = this.j;
+    j.puntosHabilidad -= this.costeHabilidad(id);
     j.habilidades[id] = this.nivelHabilidad(id) + 1;
-    j.puntosHabilidad--;
     const h = HABILIDADES[id];
     Notificaciones.mostrar((j.habilidades[id] === 1 ? 'Has aprendido ' : 'Has mejorado ') + h.nombre + ' (nv ' + j.habilidades[id] + ')', 'exito');
     Audio.sonido('nivel');

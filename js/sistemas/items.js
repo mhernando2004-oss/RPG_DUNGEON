@@ -45,7 +45,7 @@ const Items = {
     const b = this.base(it), r = this.rareza(it);
     const res = {};
     if (!b) return res;
-    for (const [k, v] of Object.entries(b.stats || {})) res[k] = Math.round(v * r.mult * (1 + 0.1 * (it.mejora || 0)));
+    for (const [k, v] of Object.entries(b.stats || {})) res[k] = Math.round(v * ECONOMIA.MULT_EQUIPO * r.mult * (1 + 0.1 * (it.mejora || 0)));
     for (const [k, v] of Object.entries(it.bonus || {})) res[k] = (res[k] || 0) + v;
     for (const g of it.gemas || []) {
       if (!g) continue;
@@ -61,7 +61,7 @@ const Items = {
 
   precioCompra(id, rareza = 'comun') {
     const r = RAREZAS.find(x => x.id === rareza) || RAREZAS[0];
-    return Math.round(CATALOGO[id].precio * r.mult);
+    return Math.round(CATALOGO[id].precio * r.mult * ECONOMIA.MULT_PRECIO_COMPRA);
   },
 
   precioVenta(it) {
@@ -85,7 +85,8 @@ const Items = {
   icono(it) {
     const id = typeof it === 'string' ? it : it.base;
     const b = CATALOGO[id];
-    // Iconos pixel art sombreados (se pintan y se pixelan); los de 12 px quedan para el suelo
+    // 1.º sprite dibujado a mano del atlas (packs de arte), 2.º icono pintado por código
+    if (Atlas.existe('item_' + id)) return Atlas.url('item_' + id);
     if (IconosPintados.existe(b.icono)) return IconosPintados.pixel(b.icono, b.colores);
     return this.iconoPixel(id);
   },
@@ -113,6 +114,7 @@ const Items = {
   lienzoIcono(it) {
     const id = typeof it === 'string' ? it : it.base;
     if (this.cacheLienzos[id]) return this.cacheLienzos[id];
+    if (Atlas.existe('item_' + id)) return (this.cacheLienzos[id] = Atlas.lienzo('item_' + id));
     const img = new Image();
     img.src = this.iconoPixel(id);
     return (this.cacheLienzos[id] = img);

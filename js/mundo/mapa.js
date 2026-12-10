@@ -18,6 +18,9 @@ class Mapa {
     this.relleno = def.relleno || (this.exterior ? 'T' : 'W'); // lo que hay fuera de los bordes
     this.tema = def.tema || null;          // colores de los pisos de la Torre
     this.subtitulo = def.subtitulo || null;
+    // Escarcha (nieve en tejados y copas): por zona; El Claro es invierno, Villa Aurora primavera
+    this.escarcha = def.escarcha !== undefined ? !!def.escarcha : true;
+    CONFIG.ESCARCHA = this.escarcha;
 
     // Objetos (copia para no modificar los datos originales)
     this.objetos = Util.copiaProfunda(def.objetos);
@@ -33,7 +36,7 @@ class Mapa {
     this.enemigos = (def.enemigos || []).map(e => new Enemigo(e, def.piso || 1));
 
     // Suelo prerenderizado
-    this.suelo = RenderTiles.prerenderizar(this);
+    EscenaIso.construir(this);
   }
 
   get anchoPx() { return this.ancho * CONFIG.TILE; }
@@ -72,6 +75,9 @@ class Mapa {
           rect: { x: o.puerta.x * T + 3, y: (o.y + o.h - 1) * T + 2, w: o.puerta.w * T - 6, h: 12 },
           destino: o.puerta.destino, objeto: o
         });
+      }
+      if (o.tipo === 'borde' && o.destino) {
+        lista.push({ rect: { x: o.px, y: o.py, w: o.w * T, h: o.h * T }, destino: o.destino, objeto: o });
       }
       if (o.tipo === 'salida' && o.destino) {
         lista.push({ rect: { x: o.px, y: o.py + 2, w: o.w * T, h: 14 }, destino: o.destino, objeto: o });

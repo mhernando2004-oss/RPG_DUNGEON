@@ -11,6 +11,14 @@ const Monstruos = {
     const clave = id + '|' + (op.tinte || '') + '|' + (op.silueta || '') + '|' + (op.blanco ? 1 : 0);
     if (this.cache[clave]) return this.cache[clave];
     const def = ENEMIGOS[id];
+    // Monstruos con sprite animado del atlas (p. ej. el rábano mágico)
+    if (def.atlas) {
+      const n = op.frame || (def.atlas.idle + '_0');
+      if (op.blanco) return Atlas.tenido(n, '#ffffff');
+      if (op.silueta) return Atlas.tenido(n, op.silueta);
+      if (op.tinte) return Atlas.tenido(n, op.tinte, 0.35);
+      return Atlas.lienzo(n);
+    }
     const mapa = def.sprite || ENEMIGOS[def.spriteDe].sprite;
     const tam = def.tamano || 16, mitad = tam / 2;
     const { canvas, ctx } = Util.crearCanvas(tam, tam);

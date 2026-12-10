@@ -18,6 +18,7 @@ const ACCIONES = {
       Misiones.comprobarDiarias();
       setTimeout(() => Notificaciones.mostrar('Habla con Mirella para recibir tu primera misión', 'info'), 1200);
       Logros.programar();
+      setTimeout(() => Tutorial.bienvenida(), 600);
     });
   },
 
@@ -81,6 +82,47 @@ const ACCIONES = {
   abrirCofre(param, contexto) { return Torre.abrirCofre(contexto.objeto); },
 
   /* ------------------------- Misiones ------------------------- */
+  /** Cama de tu habitación: descanso gratis */
+  dormir() {
+    const j = Juego.datos.jugador; const t = Stats.total(j);
+    return Paneles.fundido(async () => {
+      j.vida = t.vida; j.mana = t.mana;
+      const m = Juego.datos.mundo;
+      if (m.hora >= 18 || m.hora < 6) { if (m.hora >= 18) m.dia++; m.hora = 7.5; } else m.hora = Math.min(m.hora + 4, 23.9);
+      await Util.esperar(700);
+    }).then(() => {
+      HUD.actualizar();
+      Notificaciones.mostrar('Has dormido en tu cama. Vida y maná al máximo.', 'exito');
+      Juego.guardar(true);
+    });
+  },
+
+  /** Puerta de la habitación: se compra una vez y luego se entra gratis */
+  async entrarHabitacion() {
+    const f = Juego.datos.flags;
+    if (!f.habitacion) {
+      const precio = CONFIG.PRECIO_HABITACION;
+      const ok = await Modal.confirmar('¿Comprar tu propia habitación por ' + precio + ' oro? Tendrás cama gratis y un baúl privado para siempre.', 'Comprar');
+      if (!ok) return;
+      if (!Inventario.pagar(precio)) return;
+      f.habitacion = true;
+      Audio.sonido('moneda');
+      Notificaciones.mostrar('¡Habitación comprada! Ya es tuya.', 'exito');
+      Juego.guardar(true);
+    }
+    if (Mundo.mapa && Mundo.mapa.id === 'habitacion') return;
+    return Mundo.cambiarZona({ mapa: 'habitacion', x: 5, y: 6.2, dir: 'arriba' });
+  },
+
+  /** Hogueras: descanso y mapa del mundo para viajar */
+  abrirMapaMundo() { MapaMundo.abrir(true); },
+  /** Triportal: se activa (si no lo estaba) y abre el mapa para viajar */
+  usarTriportal(param, contexto) {
+    const id = contexto && contexto.objeto && contexto.objeto.tp;
+    if (id) Triportales.activar(id);
+    MapaMundo.abrir(false, 'zona', { tp: id });
+  },
+
   aceptarMision(id) { Misiones.aceptar(id); },
   entregarMision(id) { Misiones.entregar(id); }
 };

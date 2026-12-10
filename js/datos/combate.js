@@ -8,10 +8,10 @@
 
 /** Ajustes generales del combate */
 const COMBATE = {
-  VIDA_ENEMIGOS: 2.6,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
+  VIDA_ENEMIGOS: 3.2,          // multiplicador de vida de los monstruos (el combate en tiempo real es más rápido)
   VIDA_JEFES: 4.5,
-  DANO_ENEMIGOS: 1.55,          // los golpes de los monstruos se reciben más a menudo que en turnos
-  REGEN_MANA: 0.025,            // % de maná máximo por segundo
+  DANO_ENEMIGOS: 2.4,          // los golpes de los monstruos se reciben más a menudo que en turnos
+  REGEN_MANA: 0.018,            // % de maná máximo por segundo
   REGEN_MANA_CALMA: 0.04,       // fuera de combate (sin enemigos cerca)
   REGEN_VIDA_CALMA: 0.02,       // vida por segundo fuera de la Torre
   INVULNERABLE_TRAS_GOLPE: 0.55,
@@ -117,6 +117,7 @@ const ESTADOS_RT = {
  * velocidad: px/s · alcance: distancia de ataque · cadencia: s entre ataques
  */
 const IA_ENEMIGOS = {
+  rabano:       { tipo: 'cuerpo', velocidad: 44, alcance: 15, cadencia: 1.3, preparacion: 0.35, radio: 6 },
   slime:        { tipo: 'saltador', velocidad: 34, alcance: 46, cadencia: 1.6, preparacion: 0.45, radio: 6 },
   slime_magma:  { tipo: 'saltador', velocidad: 34, alcance: 50, cadencia: 1.5, preparacion: 0.45, radio: 6, proyectil: 'lava', probDisparo: 0.35 },
   murcielago:   { tipo: 'volador', velocidad: 62, alcance: 52, cadencia: 1.4, preparacion: 0.3, radio: 5 },
@@ -128,5 +129,11 @@ const IA_ENEMIGOS = {
   lobo:         { tipo: 'embestida', velocidad: 58, alcance: 70, cadencia: 1.8, preparacion: 0.5, radio: 7, velocidadCarga: 210 },
   golem:        { tipo: 'pesado', velocidad: 24, alcance: 26, cadencia: 2.4, preparacion: 0.9, radio: 8, radioArea: 32 },
   mimico:       { tipo: 'embestida', velocidad: 46, alcance: 64, cadencia: 1.6, preparacion: 0.45, radio: 7, velocidadCarga: 190 },
-  caballero_sin_rostro: { tipo: 'jefe', velocidad: 40, alcance: 30, cadencia: 1.3, preparacion: 0.5, radio: 10 }
+  esqueleto_veterano: { tipo: 'cuerpo', velocidad: 42, alcance: 18, cadencia: 1.3, preparacion: 0.42, radio: 6 },
+  arana_ceniza: { tipo: 'distancia', velocidad: 54, alcance: 100, cadencia: 1.6, preparacion: 0.38, radio: 6, proyectil: 'lava' },
+  lobo_ceniza:  { tipo: 'embestida', velocidad: 62, alcance: 74, cadencia: 1.6, preparacion: 0.45, radio: 7, velocidadCarga: 230 },
+  espectro_igneo: { tipo: 'distancia', velocidad: 40, alcance: 120, cadencia: 1.8, preparacion: 0.45, radio: 6, proyectil: 'lava', atraviesa: true },
+  golem_obsidiana: { tipo: 'pesado', velocidad: 26, alcance: 28, cadencia: 2.2, preparacion: 0.85, radio: 8, radioArea: 36 },
+  caballero_sin_rostro: { tipo: 'jefe', velocidad: 40, alcance: 30, cadencia: 1.3, preparacion: 0.5, radio: 10 },
+  senor_cenizas: { tipo: 'jefe', velocidad: 44, alcance: 32, cadencia: 1.2, preparacion: 0.48, radio: 10 }
 };

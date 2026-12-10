@@ -9,6 +9,9 @@
      y números de daño flotantes (graficos/superpuesto.js)
    Las decisiones de los monstruos están en mundo/enemigos.js.
    ===================================================================== */
+/** Trazos que se dibujan sobre el suelo (bajo los personajes) */
+const TRAZOS_SUELO = new Set(['onda', 'giro', 'marca', 'runa', 'grieta', 'quemadura']);
+
 const Accion = {
   proyectiles: [],
   trazos: [],        // efectos visuales breves: tajos, rayos, ondas
@@ -33,7 +36,7 @@ const Accion = {
   fxRemoto(tipo, d, autor) {
     if (tipo === 'trazo') {
       this.agregarTrazo({ ...d, t: 0 }, true);
-      if (autor && (d.tipo === 'tajo' || d.tipo === 'giro') && Util.distancia(d.x, d.y, autor.x, autor.y - 7) < 4) autor.anim = { t: 0, dur: 0.18, ang: d.ang || 0 };
+      if (autor && (d.tipo === 'tajo' || d.tipo === 'giro') && Util.distancia(d.x, d.y, autor.x - 7, autor.y - 7) < 4) autor.anim = { t: 0, dur: 0.18, ang: d.ang || 0 };
     } else if (tipo === 'proyectil') {
       const def = PROYECTILES[d.tipo];
       if (!def) return;
@@ -146,7 +149,7 @@ const Accion = {
     // Luces dinámicas: proyectiles brillantes y una pequeña luz alrededor del jugador en la Torre
     const luces = Efectos.lucesDinamicas;
     luces.length = 0;
-    if (Torre.dentro()) luces.push({ x: j.x, y: j.y - 8, radio: 70, intensidad: 0.75, color: '#ffd9a0' });
+    if (Torre.dentro()) luces.push({ x: j.x - 8, y: j.y - 8, radio: 70, intensidad: 0.75, color: '#ffd9a0' });
     for (const p of this.proyectiles) if (p.def.luz) luces.push({ x: p.x, y: p.y, radio: 28, intensidad: 0.8, color: p.def.color });
     for (const tr of this.trazos) if (tr.luz) luces.push({ x: tr.x, y: tr.y, radio: tr.luz * (1 - tr.t / tr.dur), intensidad: 0.9, color: tr.color });
 
@@ -162,6 +165,8 @@ const Accion = {
     if (Entrada.consumir('esquivar')) this.esquivar(j);
     if (Entrada.consumir('pocion')) this.beberPocion('vida');
     if (Entrada.consumir('pocionMana')) this.beberPocion('mana');
+    if (Entrada.consumir('antidoto')) this.usarConsumible('antidoto');
+    if (Entrada.consumir('bomba')) this.usarConsumible('bomba_fuego');
     if (!Torre.dentro()) return;
     for (let i = 0; i < 4; i++) if (Entrada.consumir('habilidad' + (i + 1))) this.usarHabilidad(i);
     // Mantener pulsado ataca sin parar; un toque rápido entre golpes queda "en cola"
@@ -175,7 +180,7 @@ const Accion = {
 
   /** Dirección de apuntado: ratón si se usa, si no el enemigo más cercano o hacia donde mira */
   apuntar(j) {
-    const ox = j.x, oy = j.y - 7;
+    const ox = j.x - 7, oy = j.y - 7;
     if (Entrada.ratonActivo()) {
       const m = Juego.aMundo(Entrada.raton.x, Entrada.raton.y);
       return Math.atan2(m.y - oy, m.x - ox);
@@ -193,7 +198,7 @@ const Accion = {
       if (d > maximo) return { x: j.x + dx / d * maximo, y: j.y + dy / d * maximo };
       return m;
     }
-    const e = this.enemigoCercano(j.x, j.y - 7, maximo + 20, j.mira);
+    const e = this.enemigoCercano(j.x - 7, j.y - 7, maximo + 20, j.mira);
     if (e) return { x: e.x, y: e.y };
     return { x: j.x + j.mira.x * 60, y: j.y + j.mira.y * 60 };
   },
@@ -250,7 +255,7 @@ const Accion = {
 
   /** Golpe en arco delante del jugador */
   corte(j, ang, op) {
-    const ox = j.x, oy = j.y - 7;
+    const ox = j.x - 7, oy = j.y - 7;
     this.agregarTrazo({ tipo: 'tajo', x: ox, y: oy, ang, alcance: op.alcance, arco: op.arco, color: op.color || '#ffffff',
       t: 0, dur: op.final ? 0.2 : 0.15, grueso: op.final || op.grande, sentido: op.sentido || 1, sigue: j });
     const mitad = (op.arco * Math.PI / 180) / 2;
@@ -271,7 +276,7 @@ const Accion = {
   esquivar(j) {
     if (j.cdEsquiva > 0 || j.esquiva) return;
     const E = COMBATE.ESQUIVA;
-    const eje = Entrada.eje();
+    const eje = Entrada.ejeMundo();
     let dx = eje.x, dy = eje.y;
     if (!dx && !dy) { dx = j.mira.x; dy = j.mira.y; }
     const d = Math.hypot(dx, dy) || 1;
@@ -297,11 +302,25 @@ const Accion = {
     const e = Items.base(it).efecto;
     Inventario.quitar(it.uid, 1);
     j.cdPocion = COMBATE.ENFRIAMIENTO_POCION;
-    if (e.curar) { const c = Math.min(e.curar, t.vida - jd.vida); jd.vida += c; Superpuesto.numero(j.x, j.y - 22, '+' + Math.round(c), 'cura'); }
-    if (e.mana) { const c = Math.min(e.mana, t.mana - jd.mana); jd.mana += c; Superpuesto.numero(j.x, j.y - 22, '+' + Math.round(c), 'mana'); }
-    this.chispas(j.x, j.y - 8, e.mana ? '#8fd3ff' : '#7dffa0', 10, -30);
+    if (e.curar) { const c = Math.min(e.curar, t.vida - jd.vida); jd.vida += c; Superpuesto.numero(...Iso.va(j.x, j.y, 22), '+' + Math.round(c), 'cura'); }
+    if (e.mana) { const c = Math.min(e.mana, t.mana - jd.mana); jd.mana += c; Superpuesto.numero(...Iso.va(j.x, j.y, 22), '+' + Math.round(c), 'mana'); }
+    this.chispas(j.x - 8, j.y - 8, e.mana ? '#8fd3ff' : '#7dffa0', 10, -30);
     Audio.sonido('curar');
     Eventos.emitir('objetoUsado', { id: it.base });
+    HUD.actualizar();
+  },
+
+  /** Objetos de uso rápido: F bomba de fuego (hacia el ratón) y G antídoto */
+  usarConsumible(id) {
+    const jd = Juego.datos.jugador, j = Mundo.jugador;
+    const it = jd.inventario.find(x => x.base === id);
+    if (!it) { Notificaciones.mostrar('No te queda ' + CATALOGO[id].nombre.toLowerCase(), 'aviso'); Audio.sonido('error'); return; }
+    if (id === 'antidoto') {
+      if (!j.estados.length && jd.vida >= this.stats().vida) { Notificaciones.mostrar('No lo necesitas ahora', 'info'); return; }
+      if (j.cdPocion > 0) return;
+      j.cdPocion = COMBATE.ENFRIAMIENTO_POCION;
+    }
+    Inventario.usar(it.uid);
     HUD.actualizar();
   },
 
@@ -338,46 +357,94 @@ const Accion = {
     const ang = this.apuntar(j);
     this.orientar(j, ang);
     j.anim = { t: 0, dur: 0.22, ang, tipo: 'habilidad' };
+    const despertar = nivel >= 3;          // nivel 3: la habilidad «despierta» y gana un efecto extra
+    const ox = j.x - 7, oy = j.y - 7;
+    if (despertar) this.trazos.push({ tipo: 'destello', x: ox, y: oy, r: 26, color: rt.color || '#fff3c4', t: 0, dur: 0.25 });
     switch (rt.forma) {
-      case 'corte':
+      case 'corte': {
         this.corte(j, ang, { ...op, alcance: rt.alcance, arco: rt.arco, empuje: rt.empuje, color: rt.color, grande: true, final: true });
         Camara.temblor(rt.temblor || 3, 0.15);
-        this.chispas(j.x + Math.cos(ang) * 18, j.y - 7 + Math.sin(ang) * 18, rt.color, 10);
+        const fx = j.x + Math.cos(ang) * rt.alcance * 0.55, fy = j.y + Math.sin(ang) * rt.alcance * 0.55;
+        this.chispas(ox + Math.cos(ang) * 18, oy + Math.sin(ang) * 18, rt.color, 10);
+        this.agregarTrazo({ tipo: 'destello', x: ox + Math.cos(ang) * 16, y: oy + Math.sin(ang) * 16, r: 22, color: rt.color, t: 0, dur: 0.2 });
+        if (id === 'golpe_brutal' || id === 'golpe_aturdidor') {
+          // golpe contra el suelo: grietas y polvo
+          this.agregarTrazo({ tipo: 'grieta', x: fx, y: fy, r: rt.alcance * 0.7, n: 7, ang, color: id === 'golpe_brutal' ? '#ff5a3c' : '#ffd85a', t: 0, dur: 1.4, suelo: true });
+          this.polvo(fx, fy, 6);
+        }
+        if (despertar && id === 'golpe_brutal') {
+          // Onda de choque: un segundo frente más largo y estrecho
+          this.agregarTrazo({ tipo: 'tajo', x: ox + Math.cos(ang) * 14, y: oy + Math.sin(ang) * 14, ang, alcance: rt.alcance * 1.4, arco: 70, color: '#ff5a3c', t: 0, dur: 0.22, grueso: true, sentido: -1 });
+          for (const e of Mundo.mapa.enemigos) {
+            if (!e.vivo) continue;
+            const dx = e.cx - ox, dy = e.cy - oy, d = Math.hypot(dx, dy);
+            if (d > rt.alcance * 1.8 + e.radio || Math.abs(Util.difAngulo(Math.atan2(dy, dx), ang)) > 0.6) continue;
+            this.danarEnemigo(e, op.mult * 0.5, { ...op, origen: { x: ox, y: oy }, empuje: 120, color: '#ff5a3c' });
+          }
+        }
+        if (despertar && id === 'golpe_aturdidor') {
+          for (const e of Mundo.mapa.enemigos) if (e.vivo && Util.distancia(fx - 7, fy - 7, e.cx, e.cy) < 36 + e.radio) e.aturdido = Math.max(e.aturdido, (e.jefe ? 0.4 : 1.4));
+          this.agregarTrazo({ tipo: 'onda', x: fx, y: fy, r: 36, color: '#ffd85a', t: 0, dur: 0.35, suelo: true });
+        }
+        if (despertar && id === 'hoja_envenenada') {
+          for (const e of Mundo.mapa.enemigos) if (e.vivo && Util.distancia(fx - 7, fy - 7, e.cx, e.cy) < 42 + e.radio) this.aplicarEstado(e, { ...h.efecto.estado, prob: 1 }, nivel);
+          this.agregarTrazo({ tipo: 'runa', x: fx, y: fy, r: 30, color: '#7dd36a', t: 0, dur: 0.8, suelo: true });
+        }
         Audio.sonido('critico');
         break;
+      }
       case 'giro':
-        j.giro = { n: rt.golpes, t: 0, cada: 0.17, radio: rt.radio, op: { ...op, color: rt.color } };
+        j.giro = { n: rt.golpes + (despertar ? 1 : 0), t: 0, cada: 0.17, radio: rt.radio, atrae: despertar, op: { ...op, color: rt.color } };
+        this.agregarTrazo({ tipo: 'runa', x: j.x, y: j.y, r: rt.radio, color: rt.color, t: 0, dur: 0.75, giro: 6, suelo: true });
         Audio.sonido('tajo');
         break;
       case 'proyectil': {
-        const n = rt.n || 1, apertura = (rt.apertura || 0) * Math.PI / 180;
+        const n = (rt.n || 1) + (despertar ? (id === 'abanico' ? 4 : id === 'multidisparo' ? 2 : 0) : 0);
+        const apertura = ((rt.apertura || 0) + (despertar && id === 'multidisparo' ? 14 : 0)) * Math.PI / 180;
+        const opP = { ...op };
+        if (despertar && id === 'bola_fuego') opP.radioExplota = 40;
+        if (despertar && id === 'disparo_cargado') opP.explotaAlFinal = 26;
+        if (despertar && id === 'flecha_venenosa') opP.nubeVeneno = 34;
         for (let i = 0; i < n; i++) {
           const a = n === 1 ? ang : apertura >= Math.PI * 2 ? ang + i * (Math.PI * 2 / n) : ang - apertura / 2 + apertura * i / (n - 1);
-          this.disparar(j, rt.proyectil, a, op);
+          this.disparar(j, rt.proyectil, a, opP);
         }
+        const col = (PROYECTILES[rt.proyectil] || {}).color || '#ffffff';
+        this.agregarTrazo({ tipo: 'destello', x: ox + Math.cos(ang) * 8, y: oy + Math.sin(ang) * 8, r: id === 'disparo_cargado' ? 26 : 16, color: col, t: 0, dur: 0.18 });
+        if (id === 'abanico') VFX.anillo(ox, oy, '#dfe6f0', 12, 90);
         Audio.sonido(rt.proyectil.startsWith('flecha') ? 'flecha' : 'magia');
         break;
       }
-      case 'rayo': this.rayo(j, ang, rt, op); break;
+      case 'rayo': this.rayo(j, ang, despertar ? { ...rt, saltos: rt.saltos + 2 } : rt, op); break;
       case 'lluvia': {
         const p = this.puntoApuntado(j, 130);
-        this.lluvias.push({ x: p.x, y: p.y, n: rt.impactos, cada: rt.duracion / rt.impactos, t: 0, radio: rt.radio, dispersion: rt.dispersion, tipo: rt.tipo, color: rt.color, op });
-        this.agregarTrazo({ tipo: 'marca', x: p.x, y: p.y, r: rt.dispersion + rt.radio * 0.5, color: rt.color, t: 0, dur: rt.duracion + 0.3 });
+        const n = rt.impactos + (despertar ? (rt.tipo === 'meteoro' ? 3 : 6) : 0);
+        this.lluvias.push({ x: p.x, y: p.y, n, cada: rt.duracion / n, t: 0, radio: rt.radio, dispersion: rt.dispersion, tipo: rt.tipo, color: rt.color, op });
+        this.agregarTrazo({ tipo: 'marca', x: p.x, y: p.y, r: rt.dispersion + rt.radio * 0.5, color: rt.color, t: 0, dur: rt.duracion + 0.3, suelo: true });
+        this.agregarTrazo({ tipo: 'runa', x: p.x, y: p.y, r: rt.dispersion + rt.radio * 0.5 + 4, color: rt.color, t: 0, dur: rt.duracion + 0.5, giro: 1.2, suelo: true });
         Audio.sonido('magia');
         break;
       }
       case 'embestida':
         j.esquiva = { t: 0.2, vx: Math.cos(ang) * rt.distancia / 0.2, vy: Math.sin(ang) * rt.distancia / 0.2, ataque: { ...op, golpeados: new Set(), color: rt.color } };
         j.invulnerable = Math.max(j.invulnerable, 0.25);
+        if (despertar) j.cdEsquiva = 0;
+        this.agregarTrazo({ tipo: 'destello', x: ox, y: oy, r: 18, color: rt.color, t: 0, dur: 0.16 });
         Audio.sonido('esquiva');
         break;
-      case 'sombra': this.golpeSombrio(j, ang, rt, op); break;
+      case 'sombra': this.golpeSombrio(j, ang, rt, op, despertar); break;
       case 'buff': {
         for (const [k, v] of Object.entries(e.buff.stats)) j.mods.push({ stat: k, valor: Progresion.valor(v, nivel), t: rt.duracion });
         this.invalidar();
-        this.agregarTrazo({ tipo: 'onda', x: j.x, y: j.y - 4, r: 40, color: rt.color, t: 0, dur: 0.4, luz: 60 });
-        this.chispas(j.x, j.y - 10, rt.color, 16, -40);
-        Superpuesto.numero(j.x, j.y - 26, '¡' + h.nombre + '!', 'buff');
+        this.agregarTrazo({ tipo: 'onda', x: j.x, y: j.y, r: 40, color: rt.color, t: 0, dur: 0.4, luz: 60, suelo: true });
+        this.agregarTrazo({ tipo: 'pilar', x: ox, y: oy + 7, color: rt.color, ancho: 18, alto: 80, t: 0, dur: 0.7 });
+        this.agregarTrazo({ tipo: 'runa', x: j.x, y: j.y, r: 26, color: rt.color, t: 0, dur: 1.1, giro: 2.5, suelo: true });
+        VFX.ascuas(ox, oy, rt.color, 18, 40);
+        if (despertar) {
+          const t2 = this.stats(), c = Math.min(Math.round(t2.vida * 0.1), t2.vida - jd.vida);
+          if (c > 0) { jd.vida += c; Superpuesto.numero(...Iso.va(j.x, j.y, 34), '+' + c, 'cura'); }
+        }
+        Superpuesto.numero(...Iso.va(j.x, j.y, 26), '¡' + h.nombre + '!', 'buff');
         Audio.sonido('nivel');
         break;
       }
@@ -386,9 +453,12 @@ const Accion = {
         const c = Math.min(Math.round(t.vida * Progresion.valor(e.curarPct, nivel)), t.vida - jd.vida);
         jd.vida += c;
         if (e.limpiar) j.estados = [];
-        Superpuesto.numero(j.x, j.y - 22, '+' + c, 'cura');
-        this.agregarTrazo({ tipo: 'onda', x: j.x, y: j.y - 4, r: 30, color: rt.color, t: 0, dur: 0.5, luz: 50 });
-        this.chispas(j.x, j.y - 10, rt.color, 18, -40);
+        if (despertar) { j.mods.push({ stat: 'defensa', valor: Math.round(t.defensa * 0.3) + 3, t: 6 }); this.invalidar(); }
+        Superpuesto.numero(...Iso.va(j.x, j.y, 22), '+' + c, 'cura');
+        this.agregarTrazo({ tipo: 'onda', x: j.x, y: j.y, r: 30, color: rt.color, t: 0, dur: 0.5, luz: 50, suelo: true });
+        this.agregarTrazo({ tipo: 'pilar', x: ox, y: oy + 7, color: rt.color, ancho: 14, alto: 70, t: 0, dur: 0.8 });
+        this.agregarTrazo({ tipo: 'runa', x: j.x, y: j.y, r: 22, color: rt.color, t: 0, dur: 1.2, giro: -2, suelo: true });
+        VFX.ascuas(ox, oy + 4, rt.color, 20, 34);
         Audio.sonido('curar');
         break;
       }
@@ -403,8 +473,15 @@ const Accion = {
     if (g.t > 0) return;
     g.t = g.cada; g.n--;
     j.anim = { t: 0, dur: g.cada, ang: Math.random() * 6.28, tipo: 'giro' };
-    this.agregarTrazo({ tipo: 'giro', x: j.x, y: j.y - 6, r: g.radio, color: g.op.color, t: 0, dur: 0.17 });
-    const ox = j.x, oy = j.y - 7;
+    this.agregarTrazo({ tipo: 'giro', x: j.x, y: j.y, r: g.radio, color: g.op.color, t: 0, dur: 0.17, suelo: true });
+    const a0 = Math.random() * Math.PI * 2;
+    for (const k of [0, Math.PI]) this.agregarTrazo({ tipo: 'tajo', x: j.x - 7, y: j.y - 7, ang: a0 + k, alcance: g.radio * 0.8, arco: 160, color: g.op.color, t: 0, dur: 0.17, grueso: true, sentido: 1, sigue: j });
+    const ox = j.x - 7, oy = j.y - 7;
+    if (g.atrae) for (const e of Mundo.mapa.enemigos) {
+      if (!e.vivo || e.jefe) continue;
+      const dx = ox - e.cx, dy = oy - e.cy, d = Math.hypot(dx, dy);
+      if (d < g.radio * 2.2 && d > 10) { e.vx += dx / d * 55; e.vy += dy / d * 55; }
+    }
     for (const e of Mundo.mapa.enemigos) {
       if (!e.vivo || Util.distancia(ox, oy, e.cx, e.cy) > g.radio + e.radio) continue;
       this.danarEnemigo(e, g.op.mult, { ...g.op, empuje: 70, origen: { x: ox, y: oy } });
@@ -417,16 +494,16 @@ const Accion = {
   golpesEmbestida(j) {
     const a = j.esquiva.ataque;
     for (const e of Mundo.mapa.enemigos) {
-      if (!e.vivo || a.golpeados.has(e) || Util.distancia(j.x, j.y - 7, e.cx, e.cy) > 12 + e.radio) continue;
+      if (!e.vivo || a.golpeados.has(e) || Util.distancia(j.x - 7, j.y - 7, e.cx, e.cy) > 12 + e.radio) continue;
       a.golpeados.add(e);
-      this.danarEnemigo(e, a.mult, { ...a, empuje: 60, origen: { x: j.x, y: j.y - 7 } });
+      this.danarEnemigo(e, a.mult, { ...a, empuje: 60, origen: { x: j.x - 7, y: j.y - 7 } });
       this.agregarTrazo({ tipo: 'tajo', x: e.cx, y: e.cy, ang: Math.atan2(j.esquiva.vy, j.esquiva.vx) + 0.6, alcance: 14, arco: 90, color: a.color, t: 0, dur: 0.15, grueso: true, sentido: 1 });
     }
   },
 
   /** Descarga: rayo instantáneo que salta entre enemigos */
   rayo(j, ang, rt, op) {
-    const ox = j.x, oy = j.y - 7;
+    const ox = j.x - 7, oy = j.y - 7;
     // El primer enemigo cerca de la línea de disparo
     let primero = null, mejor = Infinity;
     for (const e of Mundo.mapa.enemigos) {
@@ -459,22 +536,28 @@ const Accion = {
       }
     }
     this.agregarTrazo({ tipo: 'rayo', puntos, color: rt.color, t: 0, dur: 0.22, x: puntos[1].x, y: puntos[1].y, luz: 60 });
+    for (const q of puntos.slice(1)) this.trazos.push({ tipo: 'destello', x: q.x, y: q.y, r: 18, color: rt.color, t: 0, dur: 0.2 });
     Camara.temblor(2, 0.1);
     Audio.sonido('rayo');
   },
 
   /** Golpe sombrío: aparece detrás del enemigo y apuñala */
-  golpeSombrio(j, ang, rt, op) {
-    const e = this.enemigoCercano(j.x, j.y - 7, rt.alcance, { x: Math.cos(ang), y: Math.sin(ang) });
+  golpeSombrio(j, ang, rt, op, despertar) {
+    const e = this.enemigoCercano(j.x - 7, j.y - 7, rt.alcance, { x: Math.cos(ang), y: Math.sin(ang) });
     this.humo(j.x, j.y - 6);
     if (e) {
       const dx = e.x - j.x, dy = e.y - j.y, d = Math.hypot(dx, dy) || 1;
       const nx = e.x + dx / d * 14, ny = e.y + dy / d * 10;
       if (!Mundo.mapa.colisiona({ x: nx - 5, y: ny - 5, w: 10, h: 6 })) { j.x = nx; j.y = ny; }
-      const a2 = Math.atan2(e.cy - (j.y - 7), e.cx - j.x);
+      const a2 = Math.atan2(e.cy - (j.y - 7), e.cx - (j.x - 7));
       this.orientar(j, a2);
       this.humo(j.x, j.y - 6);
       this.corte(j, a2, { ...op, alcance: 24, arco: 140, empuje: 90, color: rt.color, grande: true, final: true });
+      this.agregarTrazo({ tipo: 'destello', x: e.cx, y: e.cy, r: 20, color: rt.color, t: 0, dur: 0.22 });
+      if (despertar) setTimeout(() => {
+        if (!Mundo.jugador || !e.vivo) return;
+        this.corte(Mundo.jugador, a2 + 0.9, { ...op, mult: op.mult * 0.6, alcance: 24, arco: 140, empuje: 60, color: '#e0b0ff', grande: true, final: true, sentido: -1 });
+      }, 140);
       Camara.temblor(3, 0.12);
     } else {
       this.corte(j, ang, { ...op, alcance: 24, arco: 140, empuje: 90, color: rt.color, grande: true, final: true });
@@ -485,9 +568,9 @@ const Accion = {
   /* ------------------------------ Proyectiles ------------------------------ */
   disparar(j, tipo, ang, op) {
     const def = PROYECTILES[tipo];
-    if (typeof Red !== 'undefined') Red.fx('proyectil', { tipo, x: Math.round(j.x + Math.cos(ang) * 6), y: Math.round(j.y - 7 + Math.sin(ang) * 6), ang, jugador: 1 });
+    if (typeof Red !== 'undefined') Red.fx('proyectil', { tipo, x: Math.round(j.x - 7 + Math.cos(ang) * 6), y: Math.round(j.y - 7 + Math.sin(ang) * 6), ang, jugador: 1 });
     this.proyectiles.push({
-      tipo, def, propio: 'jugador', x: j.x + Math.cos(ang) * 6, y: j.y - 7 + Math.sin(ang) * 6,
+      tipo, def, propio: 'jugador', x: j.x - 7 + Math.cos(ang) * 6, y: j.y - 7 + Math.sin(ang) * 6,
       vx: Math.cos(ang) * def.velocidad, vy: Math.sin(ang) * def.velocidad, ang,
       recorrido: 0, golpeados: new Set(), op, t: 0
     });
@@ -522,7 +605,7 @@ const Accion = {
       p.x += p.vx * dt; p.y += p.vy * dt; p.recorrido += vel * dt;
       let fin = p.recorrido > p.def.alcance;
       // Muros (se comprueba a la altura de los pies)
-      if (!fin && !p.atraviesa && mapa.colisiona({ x: p.x - 1, y: p.y + 5, w: 2, h: 2 })) fin = true;
+      if (!fin && !p.atraviesa && mapa.colisiona({ x: p.x + 5, y: p.y + 5, w: 2, h: 2 })) fin = true;
       // Estela
       if (p.def.estela && Math.random() < 0.8) Efectos.crear({ tipo: 'fx', x: p.x, y: p.y, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, max: 0.3, color: p.def.estela, tam: 2 });
       if (!fin && p.propio === 'visual') {
@@ -533,18 +616,23 @@ const Accion = {
           if (Util.distancia(p.x, p.y, e.cx, e.cy) > p.def.radio + e.radio) continue;
           p.golpeados.add(e);
           if (p.def.explota) { fin = true; break; }
-          this.danarEnemigo(e, p.op.mult, { ...p.op, origen: { x: p.x - p.vx * 0.05, y: p.y - p.vy * 0.05 }, empuje: p.def.perfora ? 50 : 35 });
+          this.danarEnemigo(e, p.op.mult, { ...p.op, origen: { x: p.x - p.vx * 0.05, y: p.y - p.vy * 0.05 }, empuje: p.def.perfora ? 50 : 35, color: p.def.color });
+          if (p.op.nubeVeneno) {
+            for (const o of mapa.enemigos) if (o.vivo && o !== e && Util.distancia(o.cx, o.cy, e.cx, e.cy) < p.op.nubeVeneno + o.radio) this.aplicarEstado(o, { id: 'veneno', prob: 1, turnos: 3 }, p.op.nivel || 1);
+            this.agregarTrazo({ tipo: 'runa', x: e.cx, y: e.cy, r: p.op.nubeVeneno, color: '#7dd36a', t: 0, dur: 0.7 });
+          }
           this.chispas(p.x, p.y, p.def.color, 4);
           if (!p.def.perfora) { fin = true; break; }
         }
       } else if (!fin && p.propio === 'enemigo' && Red.esAutoridad()) {
         for (const obj of this.objetivos()) {
-          if (Util.distancia(p.x, p.y, obj.x, obj.y - 7) > p.def.radio + 5) continue;
+          if (Util.distancia(p.x, p.y, obj.x - 7, obj.y - 7) > p.def.radio + 5) continue;
           if (this.danarJugador(obj, p.autor, 1, { estadoProb: p.tipo === 'escupitajo' ? { id: 'veneno', prob: 0.6, turnos: 3 } : p.tipo === 'lava' ? { id: 'quemadura', prob: 0.5, turnos: 2 } : null, origen: { x: p.x - p.vx, y: p.y - p.vy } }) !== null) { fin = true; break; }
         }
       }
       if (fin) {
-        if (p.def.explota && p.propio === 'jugador') this.explosion(p.x, p.y, p.def.explota, p.op, p.def.color);
+        if (p.def.explota && p.propio === 'jugador') this.explosion(p.x, p.y, (p.op && p.op.radioExplota) || p.def.explota, p.op, p.def.color);
+        else if (p.propio === 'jugador' && p.op && p.op.explotaAlFinal) this.explosion(p.x, p.y, p.op.explotaAlFinal, { ...p.op, mult: p.op.mult * 0.6 }, '#ffd85a');
         else if (p.def.explota && p.propio === 'visual') this.chispas(p.x, p.y, p.def.color, 12);
         else this.chispas(p.x, p.y, p.def.color, 3);
         this.proyectiles.splice(i, 1);
@@ -553,8 +641,13 @@ const Accion = {
   },
 
   /** Explosión en área (bola de fuego, bomba, meteoros) */
-  explosion(x, y, radio, op, color = '#f08a24') {
-    this.agregarTrazo({ tipo: 'onda', x, y, r: radio, color, t: 0, dur: 0.3, luz: radio * 2.5, relleno: true });
+  explosion(x, y, radio, op, color = '#f08a24', suelo = false) {
+    // Si el punto es del suelo (meteoros, bombas), el centro "visual" está a la altura del pecho
+    this.agregarTrazo({ tipo: 'onda', x, y, r: radio, color, t: 0, dur: 0.3, luz: radio * 2.5, relleno: true, suelo });
+    this.agregarTrazo({ tipo: 'quemadura', x, y, r: radio * 0.8, color, t: 0, dur: 2.2, suelo });
+    if (suelo) { x -= 6; y -= 6; }
+    this.trazos.push({ tipo: 'destello', x, y, r: radio * 1.2, color, t: 0, dur: 0.22 });
+    VFX.ascuas(x, y, color, 8, 26);
     for (let i = 0; i < 16; i++) {
       const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 70;
       Efectos.crear({ tipo: 'fx', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, g: 60, roce: 0.05, max: 0.35 + Math.random() * 0.3, color: '#fff3c4', color2: color, tam: 3 });
@@ -575,12 +668,12 @@ const Accion = {
       while (l.t <= 0 && l.n > 0) {
         l.t += l.cada; l.n--;
         const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * l.dispersion;
-        const x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r * 0.7;
+        const x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r;
         // El impacto se ve caer y golpea un instante después
         this.agregarTrazo({ tipo: l.tipo === 'meteoro' ? 'meteoro' : 'flechaCae', x, y, color: l.color, t: 0, dur: 0.22, alImpactar: () => {
-          if (l.tipo === 'meteoro') this.explosion(x, y, l.radio, l.op, l.color);
+          if (l.tipo === 'meteoro') this.explosion(x, y, l.radio, l.op, l.color, true);
           else {
-            for (const e of Mundo.mapa.enemigos) if (e.vivo && Util.distancia(x, y, e.x, e.y - 4) <= l.radio + e.radio) this.danarEnemigo(e, l.op.mult * 0.45, { ...l.op, origen: { x, y: y - 20 }, empuje: 15 });
+            for (const e of Mundo.mapa.enemigos) if (e.vivo && Util.distancia(x, y, e.x, e.y) <= l.radio + e.radio) this.danarEnemigo(e, l.op.mult * 0.45, { ...l.op, origen: { x, y: y - 20 }, empuje: 15 });
             this.polvo(x, y, 2);
           }
         } });
@@ -618,10 +711,13 @@ const Accion = {
     // Sensaciones inmediatas (también en línea aunque el daño lo confirme otro jugador)
     if (!op.remoto) {
       e.flash = 0.12;
-      Superpuesto.numero(e.cx, e.cy - 10, String(dano), critico ? 'critico' : 'dano');
-      this.chispas(e.cx, e.cy, critico ? '#ffd85a' : '#ffffff', critico ? 9 : 5);
-      this.parada = Math.max(this.parada, critico ? 0.07 : 0.035);
-      if (critico) Camara.temblor(2.5, 0.1);
+      Superpuesto.numero(...Iso.va(e.cx, e.cy, 10), String(dano), critico ? 'critico' : 'dano');
+      this.chispas(e.cx, e.cy, critico ? '#ffd85a' : (op.color || '#ffffff'), critico ? 9 : 5);
+      if (this.trazos.length < 80) this.trazos.push({ tipo: 'impacto', x: e.cx, y: e.cy, color: critico ? '#ffd85a' : (op.color || '#fff3c4'), critico, t: 0, dur: critico ? 0.24 : 0.16 });
+      if (!op.mascota) {
+        this.parada = Math.max(this.parada, critico ? 0.07 : 0.035);
+        if (critico) Camara.temblor(2.5, 0.1);
+      }
       Audio.sonido(critico ? 'critico' : 'golpe');
     } else e.flash = 0.1;
     e.ultimoGolpe = Juego.t;
@@ -629,7 +725,7 @@ const Accion = {
     e.vida -= dano;
     if (!e.agro && Mundo.jugador) e.activarAgro(Mundo.jugador);
     // Empuje (los jefes y golems apenas se mueven)
-    const o = op.origen || { x: Mundo.jugador.x, y: Mundo.jugador.y - 7 };
+    const o = op.origen || { x: Mundo.jugador.x - 7, y: Mundo.jugador.y - 7 };
     const dx = e.cx - o.x, dy = e.cy - o.y, d = Math.hypot(dx, dy) || 1;
     const resistencia = e.jefe ? 0.08 : e.ia.tipo === 'pesado' ? 0.3 : 1;
     const emp = (op.empuje || 40) * resistencia * (critico ? 1.3 : 1);
@@ -648,14 +744,14 @@ const Accion = {
     if (Math.random() > prob) return;
     if (estado.id === 'aturdimiento') {
       e.aturdido = Math.max(e.aturdido, ESTADOS_RT.aturdimiento.segundos * (e.jefe ? 0.3 : 1));
-      Superpuesto.numero(e.cx, e.cy - 16, 'Aturdido', 'estado-aturdimiento');
+      Superpuesto.numero(...Iso.va(e.cx, e.cy, 16), 'Aturdido', 'estado-aturdimiento');
       return;
     }
     const seg = Progresion.valor(estado.turnos, nivel) * ESTADOS_RT.segPorTurno;
     const potencia = Math.max(2, Math.round(this.stats().ataque * ESTADOS_RT.sangrado.potencia));
     const ex = e.estados.find(x => x.id === estado.id);
     if (ex) { ex.t = Math.max(ex.t, seg); ex.potencia = potencia; }
-    else { e.estados.push({ id: estado.id, t: seg, tick: ESTADOS_RT[estado.id].cada, potencia }); Superpuesto.numero(e.cx, e.cy - 16, ESTADOS[estado.id].nombre, 'estado-' + estado.id); }
+    else { e.estados.push({ id: estado.id, t: seg, tick: ESTADOS_RT[estado.id].cada, potencia }); Superpuesto.numero(...Iso.va(e.cx, e.cy, 16), ESTADOS[estado.id].nombre, 'estado-' + estado.id); }
   },
 
   /** Daño por estados de los monstruos (lo llama Mundo cada fotograma) */
@@ -670,7 +766,7 @@ const Accion = {
           s.tick += def.cada;
           const dano = s.id === 'sangrado' ? s.potencia : Math.max(1, Math.round(e.max * def.pctVida * (e.jefe ? 0.35 : 1)));
           e.vida -= dano;
-          Superpuesto.numero(e.cx + (Math.random() - 0.5) * 8, e.cy - 6, String(dano), 'estado-' + s.id);
+          Superpuesto.numero(...Iso.va(e.cx + (Math.random() - 0.5) * 8, e.cy, 6), String(dano), 'estado-' + s.id);
           Efectos.crear({ tipo: 'fx', x: e.cx, y: e.cy, vx: 0, vy: -20, max: 0.4, color: def.color, tam: 2 });
           if (e.vida <= 0) { this.matarEnemigo(e); break; }
         }
@@ -703,19 +799,25 @@ const Accion = {
     const f = d.sinEscalado ? 1 : 1 + TORRE.escaladoXP * (piso - 1);
     const xp = Math.round(d.xp * f * (e.elite ? COMBATE.ELITE.xp : 1));
     Progresion.ganarXP(xp);
-    Superpuesto.numero(e.cx, e.cy - 18, '+' + xp + ' XP', 'xp');
+    Superpuesto.numero(...Iso.va(e.cx, e.cy, 18), '+' + xp + ' XP', 'xp');
     // Botín al suelo
     const suerte = jd.buffs.reduce((s, b) => s * (b.botin || 1), 1) * (e.elite ? COMBATE.ELITE.botin : 1);
-    const oro = Math.round(Util.aleatorioEntero(d.oro[0], d.oro[1]) * f);
+    const oro = Math.max(1, Math.round(Util.aleatorioEntero(d.oro[0], d.oro[1]) * f * ECONOMIA.MULT_ORO));
     const monedas = Math.min(5, 1 + Math.floor(oro / 12));
     for (let i = 0; i < monedas; i++) this.soltar(e.x, e.y, { oro: Math.round(oro / monedas) + (i === 0 ? oro % monedas : 0) });
-    for (const [id, prob, n] of d.botin) if (Math.random() < prob * suerte) this.soltar(e.x, e.y, { item: Items.crear(id, { cantidad: n }) });
-    if (Math.random() < (d.probEquipo || 0.1) * suerte) this.soltar(e.x, e.y, { item: Torre.equipoAleatorio(piso, suerte * (d.jefe ? 4 : 1)) });
+    for (const [id, prob, n] of d.botin) if (Math.random() < prob * suerte * ECONOMIA.MULT_BOTIN) this.soltar(e.x, e.y, { item: Items.crear(id, { cantidad: n }) });
+    if (Math.random() < (d.probEquipo ? d.probEquipo * 0.4 : ECONOMIA.PROB_EQUIPO) * suerte) this.soltar(e.x, e.y, { item: Torre.equipoAleatorio(piso, suerte * (d.jefe ? 4 : 1)) });
     if (d.equipoGarantizado) {
       const propios = d.equipoGarantizado.filter(id => !CATALOGO[id].clases || CATALOGO[id].clases.includes(jd.clase));
       this.soltar(e.x, e.y, { item: Torre.equipoAleatorio(piso, 4, d.rarezaMinima, propios) });
     }
     for (const extra of Misiones.botinExtra(e.id)) this.soltar(e.x, e.y, { item: Items.crear(extra) });
+    // Huevos de mascota (muy raros)
+    const probLobezno = (e.id === 'lobo' ? 0.02 : 0) + (e.elite ? 0.012 : 0) + (e.jefe ? 0.05 : 0);
+    if (Math.random() < probLobezno * suerte) this.soltar(e.x, e.y, { item: Items.crear('huevo_lobezno') });
+    if (e.jefe && Math.random() < 0.12 * suerte) this.soltar(e.x, e.y, { item: Items.crear('huevo_dragoncito') });
+    if (e.elite && piso >= 15 && Math.random() < 0.003 * suerte) this.soltar(e.x, e.y, { item: Items.crear('huevo_dragoncito') });
+    Mascotas.ganarXP(e);
     if (e.cofre) Torre.cofreTrasMimico(e.cofre);
     if (e.jefe) this.jefeDerrotado(e);
     // ¿Ha terminado la pelea?
@@ -734,8 +836,15 @@ const Accion = {
     Audio.sonido('victoria');
     Eventos.emitir('jefeDerrotado', { id: e.id, piso: Torre.piso });
     this.anunciar('¡' + e.def.nombre + ' ha caído!', '#f2c14e');
-    Notificaciones.mostrar('¡Has derrotado al guardián del piso ' + Torre.piso + '!', 'especial');
-    Correo.enviarPlantilla('lore_jefe10');
+    Notificaciones.mostrar('Guardián del piso ' + Torre.piso + ' derrotado', 'especial', { etiqueta: 'Victoria' });
+    const piso = Torre.piso;
+    Correo.enviarPlantilla(piso >= 20 ? 'lore_jefe20' : 'lore_jefe10');
+    if (piso === TORRE.pisosTutorial) Tutorial.completado();
+    // Últimas palabras del guardián (escena breve)
+    if (e.def.despedida) setTimeout(() => {
+      if (!Torre.dentro() || Dialogo.abierto) return;
+      Dialogo.empezar({ hablante: { nombre: e.def.nombre, icono: 'espada' }, inicio: 'a', nodos: { a: { texto: e.def.despedida, fin: true } } }, {});
+    }, 1900);
   },
 
   cambioFase(e, f) {
@@ -743,7 +852,7 @@ const Accion = {
     Camara.temblor(5, 0.5);
     this.parada = 0.25;
     this.anunciar(f.texto, f.tinte || '#b9a3ff');
-    this.agregarTrazo({ tipo: 'onda', x: e.x, y: e.y - 8, r: 70, color: f.tinte || '#7d5cff', t: 0, dur: 0.6, luz: 120 });
+    this.agregarTrazo({ tipo: 'onda', x: e.x - 8, y: e.y - 8, r: 70, color: f.tinte || '#7d5cff', t: 0, dur: 0.6, luz: 120 });
     e.aturdido = 0; e.estado = 'recuperar'; e.t = 0.8; e.aviso = null;
   },
 
@@ -753,7 +862,7 @@ const Accion = {
     this.agregarTrazo({ tipo: 'tajo', x: e.cx, y: e.cy, ang, alcance, arco, color: e.jefe ? '#b9a3ff' : '#ff9a8a', t: 0, dur: 0.16, grueso: e.jefe, sentido: Math.random() < 0.5 ? 1 : -1 });
     const mitad = arco * Math.PI / 360;
     for (const j of this.objetivos()) {
-      const dx = j.x - e.cx, dy = (j.y - 7) - e.cy, d = Math.hypot(dx, dy);
+      const dx = (j.x - 7) - e.cx, dy = (j.y - 7) - e.cy, d = Math.hypot(dx, dy);
       if (d > alcance + 5) continue;
       if (d > 8 && Math.abs(Util.difAngulo(Math.atan2(dy, dx), ang)) > mitad) continue;
       this.danarJugador(j, e, mult, { estadoProb: op.estado || this.estadoHabilidad(e), origen: { x: e.cx, y: e.cy } });
@@ -762,14 +871,14 @@ const Accion = {
   },
 
   areaEnemigo(e, x, y, radio, mult, op = {}) {
-    this.agregarTrazo({ tipo: 'onda', x, y, r: radio, color: op.vacio ? '#7d5cff' : '#d8c0a0', t: 0, dur: 0.35, relleno: true, luz: op.vacio ? radio * 2 : 0 });
+    this.agregarTrazo({ tipo: 'onda', x, y, r: radio, color: op.vacio ? '#7d5cff' : '#d8c0a0', t: 0, dur: 0.35, relleno: true, luz: op.vacio ? radio * 2 : 0, suelo: true });
     if (op.temblor) Camara.temblor(op.temblor, 0.25);
     if (op.polvo || op.temblor) for (let i = 0; i < 10; i++) {
       const a = Math.random() * Math.PI * 2;
-      Efectos.crear({ tipo: 'fx', x: x + Math.cos(a) * radio * 0.8, y: y + Math.sin(a) * radio * 0.5, vx: Math.cos(a) * 20, vy: -15 - Math.random() * 15, g: 40, max: 0.5, color: op.vacio ? '#7d5cff' : '#a89c80', tam: 2 });
+      Efectos.crear({ tipo: 'fx', x: x + Math.cos(a) * radio * 0.8, y: y + Math.sin(a) * radio * 0.8, vx: Math.cos(a) * 20, vy: -15 - Math.random() * 15, g: 40, max: 0.5, color: op.vacio ? '#7d5cff' : '#a89c80', tam: 2 });
     }
     for (const j of this.objetivos()) {
-      const dx = (j.x - x) / radio, dy = (j.y - y) / (radio * 0.62);
+      const dx = (j.x - x) / radio, dy = (j.y - y) / radio;
       if (dx * dx + dy * dy > 1.15) continue;
       this.danarJugador(j, e, mult, { ignoraDefensa: op.ignoraDefensa, estadoProb: op.estado || this.estadoHabilidad(e), origen: { x, y }, empuje: op.vacio ? 220 : 120 });
     }
@@ -800,7 +909,7 @@ const Accion = {
     if (j !== Mundo.jugador) return typeof Red !== 'undefined' ? Red.golpeRemoto(j, e, mult, op) : null;
     if (j.muerto) return null;
     if (j.invulnerable > 0) {
-      if (j.esquiva) Superpuesto.numero(j.x, j.y - 24, 'Esquiva', 'esquiva');
+      if (j.esquiva) Superpuesto.numero(...Iso.va(j.x, j.y, 24), 'Esquiva', 'esquiva');
       return null;
     }
     const jd = Juego.datos.jugador, t = this.stats();
@@ -813,10 +922,10 @@ const Accion = {
     const emp = op.empuje || 110;
     j.vx += dx / d * emp; j.vy += dy / d * emp;
     j.giro = null;
-    Superpuesto.numero(j.x, j.y - 24, '-' + r.dano, r.critico ? 'recibidoCritico' : 'recibido');
+    Superpuesto.numero(...Iso.va(j.x, j.y, 24), '-' + r.dano, r.critico ? 'recibidoCritico' : 'recibido');
     Camara.temblor(r.critico ? 4 : 2.5, 0.18);
     this.parada = Math.max(this.parada, 0.05);
-    this.chispas(j.x, j.y - 8, '#ff5a5a', 6);
+    this.chispas(j.x - 8, j.y - 8, '#ff5a5a', 6);
     HUD.dolor();
     Audio.sonido('recibir');
     if (op.estadoProb) this.estadoJugador(j, op.estadoProb);
@@ -829,14 +938,14 @@ const Accion = {
     if (Math.random() > (Array.isArray(estado.prob) ? estado.prob[0] : estado.prob)) return;
     if (estado.id === 'aturdimiento') {
       j.aturdido = 0.7;
-      Superpuesto.numero(j.x, j.y - 30, 'Aturdido', 'estado-aturdimiento');
+      Superpuesto.numero(...Iso.va(j.x, j.y, 30), 'Aturdido', 'estado-aturdimiento');
       return;
     }
     const turnos = Array.isArray(estado.turnos) ? estado.turnos[0] : estado.turnos;
     const seg = turnos * ESTADOS_RT.segPorTurno;
     const ex = j.estados.find(s => s.id === estado.id);
     if (ex) ex.t = Math.max(ex.t, seg);
-    else { j.estados.push({ id: estado.id, t: seg, tick: ESTADOS_RT[estado.id].cada }); Superpuesto.numero(j.x, j.y - 30, ESTADOS[estado.id].nombre, 'estado-' + estado.id); }
+    else { j.estados.push({ id: estado.id, t: seg, tick: ESTADOS_RT[estado.id].cada }); Superpuesto.numero(...Iso.va(j.x, j.y, 30), ESTADOS[estado.id].nombre, 'estado-' + estado.id); }
     HUD.actualizarEstados();
   },
 
@@ -850,7 +959,7 @@ const Accion = {
       s.tick += def.cada;
       const dano = Math.max(1, Math.round(s.id === 'sangrado' ? t.vida * 0.02 : t.vida * def.pctVida * 0.8));
       jd.vida = Math.max(0, jd.vida - dano);
-      Superpuesto.numero(j.x + (Math.random() - 0.5) * 8, j.y - 20, '-' + dano, 'estado-' + s.id);
+      Superpuesto.numero(...Iso.va(j.x + (Math.random() - 0.5) * 8, j.y, 20), '-' + dano, 'estado-' + s.id);
     }
     const antes = j.estados.length;
     j.estados = j.estados.filter(s => s.t > 0);
@@ -909,14 +1018,14 @@ const Accion = {
   recoger(b, j) {
     if (b.oro) {
       Inventario.sumarOro(b.oro, false);
-      Superpuesto.numero(j.x, j.y - 26, '+' + b.oro + ' oro', 'oro');
+      Superpuesto.numero(...Iso.va(j.x, j.y, 26), '+' + b.oro + ' oro', 'oro');
       Audio.sonido('moneda');
     }
     if (b.item) {
       const base = Items.base(b.item);
       const equipo = !Items.apilable(b.item);
       Inventario.agregar(b.item, 1, { silencioso: !equipo });
-      if (!equipo) Superpuesto.numero(j.x, j.y - 30, '+' + (b.item.cantidad || 1) + ' ' + base.nombre, 'botin');
+      if (!equipo) Superpuesto.numero(...Iso.va(j.x, j.y, 30), '+' + (b.item.cantidad || 1) + ' ' + base.nombre, 'botin');
       Audio.sonido(equipo && Items.indiceRareza(b.item.rareza) >= 2 ? 'raro' : 'recoger');
     }
     HUD.actualizar();
@@ -962,7 +1071,7 @@ const Accion = {
 
   /** "!" sobre el monstruo que te ha visto */
   alerta(e) {
-    Superpuesto.numero(e.cx, e.cy - e.tam * 0.6 - 6, '!', 'alerta');
+    Superpuesto.numero(...Iso.va(e.cx, e.cy, e.tam * 0.6 - 6), '!', 'alerta');
     if (e.jefe) {
       Audio.musica('jefe');
       HUD.barraJefe(e);
@@ -997,19 +1106,31 @@ const Accion = {
   /** Bajo las entidades: avisos de peligro, marcas de zona y botín */
   dibujarSuelo(ctx, cam, t) {
     for (const e of Mundo.mapa.enemigos) e.dibujarAviso(ctx, cam);
-    for (const tr of this.trazos) if (tr.tipo === 'marca') {
-      const a = 0.35 + Math.sin(t * 12) * 0.15;
-      ctx.strokeStyle = Util.rgba(tr.color, a); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(tr.x - cam.x, tr.y - cam.y, tr.r, tr.r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = Util.rgba(tr.color, 0.08);
-      ctx.fill();
+    const marcas = this.trazos.filter(tr => tr.tipo === 'marca');
+    if (marcas.length) {
+      ctx.save();
+      Iso.planoSuelo(ctx, cam);
+      for (const tr of marcas) {
+        const a = 0.35 + Math.sin(t * 12) * 0.15;
+        ctx.strokeStyle = Util.rgba(tr.color, a); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = Util.rgba(tr.color, 0.08); ctx.fill();
+      }
+      ctx.restore();
     }
+    // Trazos que van pegados al suelo: primero manchas y grietas, luego runas, ondas y giros
+    ctx.save();
+    Iso.planoSuelo(ctx, cam);
+    for (const tr of this.trazos) if (tr.tipo === 'quemadura' || tr.tipo === 'grieta') this.dibujarTrazoSuelo(ctx, tr, t);
+    for (const tr of this.trazos) if (tr.tipo === 'runa' || tr.tipo === 'onda' || tr.tipo === 'giro') this.dibujarTrazoSuelo(ctx, tr, t);
+    ctx.restore();
     for (const b of this.botin) this.dibujarBotin(ctx, b, cam, t);
   },
 
   dibujarBotin(ctx, b, cam, t) {
-    const x = Math.round(b.x - cam.x), y = Math.round(b.y - cam.y - b.z - (b.z === 0 ? Math.sin(t * 4 + b.fase) * 1 : 0));
-    Pixel.sombra(ctx, Math.round(b.x - cam.x), Math.round(b.y - cam.y), 2, 1);
+    const q = Iso.pant(b.x, b.y, cam);
+    const x = q.x, y = Math.round(q.y - b.z - (b.z === 0 ? Math.sin(t * 4 + b.fase) * 1 : 0));
+    Pixel.sombra(ctx, q.x, q.y, 3, 1);
     if (b.oro) {
       Pixel.rect(ctx, x - 2, y - 4, 4, 4, '#7a5418');
       Pixel.rect(ctx, x - 1, y - 4, 2, 4, P.dorado);
@@ -1020,16 +1141,21 @@ const Accion = {
     const col = b.rareza ? COLOR_RAREZA[b.rareza] : '#e8e2cc';
     // Haz de luz para el equipo bueno
     if (b.rareza && Items.indiceRareza(b.rareza) >= 2) {
-      const g = ctx.createLinearGradient(0, y - 30, 0, y);
-      g.addColorStop(0, Util.rgba(col, 0)); g.addColorStop(1, Util.rgba(col, 0.45));
-      ctx.fillStyle = g; ctx.fillRect(x - 2, y - 30, 4, 28);
+      const g = ctx.createLinearGradient(0, y - 34, 0, y);
+      g.addColorStop(0, Util.rgba(col, 0)); g.addColorStop(1, Util.rgba(col, 0.5));
+      ctx.fillStyle = g; ctx.fillRect(x - 2, y - 34, 4, 32);
+      ctx.fillStyle = Util.rgba(col, 0.25 + Math.sin(t * 5 + b.fase) * 0.1);
+      Pixel.elipse(ctx, x, q.y, 7, 3, ctx.fillStyle);
     }
     const icono = Items.lienzoIcono(b.item);
-    if (icono) ctx.drawImage(icono, x - 6, y - 11, 12, 12);
+    if (icono && icono.width > 12) {
+      const e = Math.min(1, 16 / Math.max(icono.width, icono.height)), w = Math.round(icono.width * e), h = Math.round(icono.height * e);
+      ctx.drawImage(icono, Math.round(x - w / 2), Math.round(y - h + 1), w, h);
+    } else if (icono) ctx.drawImage(icono, x - 6, y - 11, 12, 12);
     else { Pixel.rect(ctx, x - 2, y - 5, 5, 5, col); }
     if (b.rareza) {
       ctx.fillStyle = Util.rgba(col, 0.5 + Math.sin(t * 6 + b.fase) * 0.3);
-      ctx.fillRect(x - 1, y - 13 + Math.round(Math.sin(t * 3 + b.fase)), 2, 2);
+      ctx.fillRect(x - 1, y - 14 + Math.round(Math.sin(t * 3 + b.fase)), 2, 2);
     }
   },
 
@@ -1040,17 +1166,22 @@ const Accion = {
     if (jd) for (const s of this.estelas) {
       ctx.globalAlpha = 0.35 * (1 - s.t / 0.25);
       const spr = Sprites.obtener(jd.apariencia, { dir: s.dir, fotograma: s.f, clase: jd.clase, equipo: Sprites.equipoDe(jd) });
-      ctx.drawImage(spr, Math.round(s.x - cam.x) - 10, Math.round(s.y - cam.y) - 23);
+      const q = Iso.pant(s.x, s.y, cam);
+      ctx.drawImage(spr, q.x - 10, q.y - 23);
     }
     ctx.globalAlpha = 1;
     for (const p of this.proyectiles) this.dibujarProyectil(ctx, p, cam, t);
-    for (const tr of this.trazos) this.dibujarTrazo(ctx, tr, cam, t);
+    for (const tr of this.trazos) if (!TRAZOS_SUELO.has(tr.tipo)) this.dibujarTrazo(ctx, tr, cam, t);
   },
 
   dibujarProyectil(ctx, p, cam) {
-    const x = p.x - cam.x, y = p.y - cam.y, d = p.def;
+    const q = Iso.pant(p.x, p.y, cam), x = q.x, y = q.y, d = p.def;
+    // Sombra en el suelo (da sensación de altura)
+    const sq = Iso.pant(p.x + 7, p.y + 7, cam);
+    ctx.fillStyle = 'rgba(10,8,20,0.28)'; ctx.fillRect(sq.x - 2, sq.y, 4, 1);
+    const ds = Iso.vPant(Math.cos(p.ang), Math.sin(p.ang)), l = Math.hypot(ds.x, ds.y) || 1;
     if (d.forma === 'flecha') {
-      const a = d.gira ? p.t * 25 : p.ang;
+      const a = d.gira ? p.t * 25 : Math.atan2(ds.y / l, ds.x / l);
       const cx = Math.cos(a), sy = Math.sin(a);
       ctx.strokeStyle = d.color; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(x - cx * 6) + 0.5, Math.round(y - sy * 6) + 0.5); ctx.lineTo(Math.round(x + cx * 3) + 0.5, Math.round(y + sy * 3) + 0.5); ctx.stroke();
@@ -1058,23 +1189,50 @@ const Accion = {
       if (!d.gira) { ctx.fillStyle = '#f4f1e8'; ctx.fillRect(Math.round(x - cx * 6), Math.round(y - sy * 6), 1, 1); }
       return;
     }
-    const r = d.radio * 0.6;
-    ctx.fillStyle = Util.rgba(d.color, 0.35);
-    ctx.beginPath(); ctx.arc(x, y, r + 2, 0, Math.PI * 2); ctx.fill();
+    const r = d.radio * 0.65;
+    ctx.fillStyle = Util.rgba(d.color, 0.3);
+    ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = d.color;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = d.nucleo || '#ffffff';
     ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
   },
 
+  /** Trazos sobre el plano del suelo (el contexto ya está en coordenadas del mundo) */
+  dibujarTrazoSuelo(ctx, tr, t) {
+    if (tr.tipo === 'runa') return VFX.runa(ctx, tr, t);
+    if (tr.tipo === 'grieta') return VFX.grieta(ctx, tr);
+    if (tr.tipo === 'quemadura') return VFX.quemadura(ctx, tr);
+    const p = tr.t / tr.dur;
+    // Los trazos se guardan a la altura del pecho: su sitio en el suelo está 6-7 px "abajo-derecha"
+    const x = tr.suelo ? tr.x : tr.x + 6, y = tr.suelo ? tr.y : tr.y + 6;
+    if (tr.tipo === 'giro') {
+      const alpha = 1 - p, a0 = p * Math.PI * 4;
+      ctx.strokeStyle = Util.rgba(tr.color, 0.8 * alpha); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, tr.r, a0, a0 + Math.PI * 1.4); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, tr.r + 1, a0, a0 + Math.PI * 1.4); ctx.stroke();
+    } else if (tr.tipo === 'onda') {
+      const r = tr.r * (0.3 + p * 0.7), alpha = 1 - p;
+      if (tr.relleno) { ctx.fillStyle = Util.rgba(tr.color, 0.3 * alpha); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = Util.rgba(tr.color, alpha); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.6})`; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.96, 0, Math.PI * 2); ctx.stroke();
+    }
+  },
+
   dibujarTrazo(ctx, tr, cam) {
     const p = tr.t / tr.dur;
-    if (tr.sigue) { tr.x = tr.sigue.x; tr.y = tr.sigue.y - 7; }
-    const x = tr.x - cam.x, y = tr.y - cam.y;
+    if (tr.sigue) { tr.x = tr.sigue.x - 7; tr.y = tr.sigue.y - 7; }
     ctx.save();
     switch (tr.tipo) {
       case 'tajo': {
-        // Media luna que barre el arco del golpe
+        if (VFX.tajo(ctx, tr, cam)) break;
+        // (sin atlas) Media luna vectorial que barre el arco del golpe sobre un plano horizontal
+        Iso.planoSuelo(ctx, cam);
+        ctx.translate(-0, 0);
+        const x = tr.x, y = tr.y;
         const mitad = tr.arco * Math.PI / 360;
         const ini = tr.ang - mitad * tr.sentido, fin = tr.ang + mitad * tr.sentido;
         const barrido = Math.min(1, p * 2.2);
@@ -1082,68 +1240,56 @@ const Accion = {
         const desde = ini + (fin - ini) * Math.max(0, barrido - 0.75);
         const alpha = 1 - Math.max(0, p - 0.45) / 0.55;
         const r = tr.alcance * (0.75 + p * 0.25);
+        const a0 = Math.min(desde, actual), a1 = Math.max(desde, actual);
         ctx.lineCap = 'round';
-        ctx.strokeStyle = Util.rgba(tr.color, 0.35 * alpha);
-        ctx.lineWidth = tr.grueso ? 7 : 5;
-        ctx.beginPath(); ctx.arc(x, y, r * 0.8, Math.min(desde, actual), Math.max(desde, actual)); ctx.stroke();
-        ctx.strokeStyle = Util.rgba(tr.color, 0.95 * alpha);
-        ctx.lineWidth = tr.grueso ? 3 : 2;
-        ctx.beginPath(); ctx.arc(x, y, r, Math.min(desde, actual), Math.max(desde, actual)); ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(x, y, r + 1, Math.min(desde, actual), Math.max(desde, actual)); ctx.stroke();
-        break;
-      }
-      case 'giro': {
-        const alpha = 1 - p;
-        ctx.strokeStyle = Util.rgba(tr.color, 0.8 * alpha); ctx.lineWidth = 3;
-        const a0 = p * Math.PI * 4;
-        ctx.beginPath(); ctx.ellipse(x, y, tr.r, tr.r * 0.62, 0, a0, a0 + Math.PI * 1.4); ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(x, y, tr.r + 1, tr.r * 0.62 + 1, 0, a0, a0 + Math.PI * 1.4); ctx.stroke();
-        break;
-      }
-      case 'onda': {
-        const r = tr.r * (0.3 + p * 0.7), alpha = 1 - p;
-        if (tr.relleno) { ctx.fillStyle = Util.rgba(tr.color, 0.3 * alpha); ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill(); }
-        ctx.strokeStyle = Util.rgba(tr.color, alpha); ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = Util.rgba(tr.color, 0.3 * alpha); ctx.lineWidth = tr.grueso ? 8 : 6;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.78, a0, a1); ctx.stroke();
+        ctx.strokeStyle = Util.rgba(tr.color, 0.95 * alpha); ctx.lineWidth = tr.grueso ? 3.5 : 2.5;
+        ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x, y, r + 1, a0, a1); ctx.stroke();
         break;
       }
       case 'rayo': {
         const alpha = 1 - p;
+        const pts = tr.puntos.map(q => Iso.pant(q.x, q.y, cam));
         for (const [ancho, col] of [[4, Util.rgba(tr.color, 0.35 * alpha)], [2, Util.rgba(tr.color, alpha)], [1, `rgba(255,255,255,${alpha})`]]) {
           ctx.strokeStyle = col; ctx.lineWidth = ancho;
           ctx.beginPath();
-          for (let i = 0; i < tr.puntos.length - 1; i++) {
-            const a = tr.puntos[i], b = tr.puntos[i + 1];
-            if (i === 0) ctx.moveTo(a.x - cam.x, a.y - cam.y);
-            const pasos = 5;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            if (i === 0) ctx.moveTo(a.x, a.y);
+            const pasos = 5, len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
             for (let s = 1; s <= pasos; s++) {
               const jit = s === pasos ? 0 : (Math.sin(tr.t * 90 + s * 7 + i) * 4);
               const nx = a.x + (b.x - a.x) * s / pasos, ny = a.y + (b.y - a.y) * s / pasos;
-              const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-              ctx.lineTo(nx - cam.x + (-(b.y - a.y) / len) * jit, ny - cam.y + ((b.x - a.x) / len) * jit);
+              ctx.lineTo(nx + (-(b.y - a.y) / len) * jit, ny + ((b.x - a.x) / len) * jit);
             }
           }
           ctx.stroke();
         }
+        VFX.ramasRayo(ctx, pts, tr);
         break;
       }
+      case 'impacto': VFX.impacto(ctx, tr, cam); break;
+      case 'destello': VFX.destello(ctx, tr, cam); break;
+      case 'pilar': VFX.pilar(ctx, tr, cam); break;
       case 'meteoro': {
-        const alto = 90 * (1 - p);
-        const mx = x + alto * 0.5, my = y - alto;
+        const q = Iso.pant(tr.x, tr.y, cam);
+        const alto = 110 * (1 - p);
+        const mx = q.x + alto * 0.45, my = q.y - alto;
         ctx.strokeStyle = Util.rgba(tr.color, 0.5); ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(mx + 10, my - 18); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx + 10, my - 20); ctx.lineTo(mx, my); ctx.stroke();
         ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = Util.rgba(tr.color, 0.25); ctx.beginPath(); ctx.ellipse(x, y, 10 * p, 6 * p, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = Util.rgba(tr.color, 0.25); ctx.beginPath(); ctx.ellipse(q.x, q.y, 12 * p, 6 * p, 0, 0, Math.PI * 2); ctx.fill();
         break;
       }
       case 'flechaCae': {
-        const alto = 70 * (1 - p);
+        const q = Iso.pant(tr.x, tr.y, cam);
+        const alto = 80 * (1 - p);
         ctx.strokeStyle = '#c08a52'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, Math.round(y - alto - 7)); ctx.lineTo(Math.round(x) + 0.5, Math.round(y - alto)); ctx.stroke();
-        ctx.fillStyle = '#dfe6f0'; ctx.fillRect(Math.round(x), Math.round(y - alto), 1, 2);
+        ctx.beginPath(); ctx.moveTo(q.x + 0.5, Math.round(q.y - alto - 7)); ctx.lineTo(q.x + 0.5, Math.round(q.y - alto)); ctx.stroke();
+        ctx.fillStyle = '#dfe6f0'; ctx.fillRect(q.x, Math.round(q.y - alto), 1, 2);
         break;
       }
     }

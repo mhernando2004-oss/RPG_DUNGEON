@@ -68,8 +68,10 @@ class Enemigo {
 
   get caja() { return { x: this.x - 5, y: this.y - 4, w: 10, h: 5 }; }
   /** Centro del cuerpo (para impactos) */
-  get cx() { return this.x; }
-  get cy() { return this.y - Math.min(this.tam, 16) * 0.45 - this.z; }
+  /** Centro del cuerpo (punto "visual" a media altura, ver Iso.v) */
+  get alturaCentro() { return Math.min(this.tam, 16) * 0.45 + this.z; }
+  get cx() { return this.x - this.alturaCentro; }
+  get cy() { return this.y - this.alturaCentro; }
 
   /* ------------------------------ Movimiento ------------------------------ */
   mover(dx, dy, mapa) {
@@ -394,9 +396,10 @@ class Enemigo {
       alpha = 1 - p; escala = 1 + p * 0.3;
       if (alpha <= 0) return;
     }
-    let sx = Math.round(this.x - cam.x), sy = Math.round(this.y - cam.y);
+    const q = Iso.pant(this.x, this.y, cam);
+    let sx = q.x, sy = q.y;
     // Sombra (más pequeña cuanto más alto)
-    Pixel.sombra(ctx, sx, sy, Math.max(2, tam * 0.35 - this.z * 0.15), 2);
+    Pixel.sombra(ctx, sx, sy, Math.max(3, tam * 0.42 - this.z * 0.15), 3);
     // Temblor al preparar un ataque
     if (this.estado === 'preparar' && this.vivo) sx += Math.round(Math.sin(this.faseAnim * 60) * 1);
     const bob = this.estado === 'vagar' || this.estado === 'perseguir' ? Math.round(Math.sin(this.faseAnim * (this.agro ? 9 : 4)) * 1) : 0;
@@ -417,11 +420,21 @@ class Enemigo {
       ctx.fillStyle = `rgba(${brillo},${0.18 + Math.sin(this.faseAnim * 3) * 0.08})`;
       Pixel.elipse(ctx, sx, sy - tam / 2, tam * 0.75, tam * 0.65, ctx.fillStyle);
     }
-    const sprite = this.flash > 0 ? Monstruos.sprite(this.id, { blanco: true })
-      : this.estado === 'preparar' && Math.sin(this.faseAnim * 30) > 0.3 ? Monstruos.sprite(this.id, { tinte: '#ff3030' })
-      : Monstruos.sprite(this.id);
+    // Fotograma (solo los monstruos animados del atlas)
+    let frame;
+    const at = this.def.atlas;
+    if (at) {
+      const fr = at.frames;
+      if (!this.vivo) { frame = at.muerte + '_' + Math.min(fr.muerte - 1, Math.floor(this.muriendo / 0.45 * fr.muerte)); alpha = Math.min(1, alpha + 0.6); escala = 1; }
+      else if (this.flash > 0) frame = at.golpe + '_1';
+      else if (this.estado === 'atacar' || this.estado === 'preparar') frame = at.ataque + '_' + (Math.floor(this.faseAnim * 10) % fr.ataque);
+      else frame = at.idle + '_' + (Math.floor(this.faseAnim * 8) % fr.idle);
+    }
+    const sprite = this.flash > 0 && !at ? Monstruos.sprite(this.id, { blanco: true })
+      : this.estado === 'preparar' && Math.sin(this.faseAnim * 30) > 0.3 ? Monstruos.sprite(this.id, { tinte: '#ff3030', frame })
+      : Monstruos.sprite(this.id, { frame });
     ctx.globalAlpha = alpha * (this.aturdido > 0 ? 0.75 : 1);
-    const w = Math.round(tam * escala), h = Math.round(tam * escala * estirarY);
+    const w = Math.round(sprite.width * escala), h = Math.round(sprite.height * escala * estirarY);
     ctx.drawImage(sprite, sx - (w >> 1), sy - h - Math.round(this.z) + bob, w, h);
     ctx.globalAlpha = 1;
     // Estrellitas de aturdimiento
@@ -434,7 +447,7 @@ class Enemigo {
     }
   }
 
-  /** Zona de peligro en el suelo (se dibuja antes que las entidades) */
+  /** Zona de peligro en el suelo (se dibuja antes que las entidades), sobre el plano del suelo */
   dibujarAviso(ctx, cam) {
     const a = this.aviso;
     if (!a || !this.vivo) return;
@@ -442,22 +455,24 @@ class Enemigo {
     const parpadeo = 0.5 + Math.sin(this.faseAnim * 22) * 0.5;
     const color = a.fuerte ? '125,92,255' : '224,60,60';
     ctx.save();
+    Iso.planoSuelo(ctx, cam);
     if (a.tipo === 'circulo') {
-      const x = a.x - cam.x, y = a.y - cam.y;
       ctx.fillStyle = `rgba(${color},${0.12 + 0.1 * parpadeo})`;
-      ctx.beginPath(); ctx.ellipse(x, y, a.r, a.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgba(${color},0.32)`;
-      ctx.beginPath(); ctx.ellipse(x, y, a.r * p, a.r * 0.62 * p, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${color},0.3)`;
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r * p, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = `rgba(${a.fuerte ? '190,170,255' : '255,120,120'},${0.6 + 0.4 * parpadeo})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(x, y, a.r, a.r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.stroke();
     } else if (a.tipo === 'linea') {
-      ctx.translate(a.x - cam.x, a.y - cam.y);
+      ctx.translate(a.x, a.y);
       ctx.rotate(Math.atan2(a.dy, a.dx));
       ctx.fillStyle = `rgba(${color},${0.12 + 0.1 * parpadeo})`;
       ctx.fillRect(0, -a.ancho / 2, a.largo, a.ancho);
       ctx.fillStyle = `rgba(${color},0.3)`;
       ctx.fillRect(0, -a.ancho / 2, a.largo * p, a.ancho);
+      ctx.strokeStyle = `rgba(${a.fuerte ? '190,170,255' : '255,120,120'},${0.5 + 0.4 * parpadeo})`;
+      ctx.lineWidth = 1; ctx.strokeRect(0, -a.ancho / 2, a.largo, a.ancho);
     }
     ctx.restore();
   }

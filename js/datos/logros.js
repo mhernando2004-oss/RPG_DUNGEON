@@ -32,5 +32,5 @@ const LOGROS = [
   { id: 'rangoS', nombre: 'Leyenda', desc: 'Alcanza el rango S.', cond: { tipo: 'rango', valor: 'S' }, titulo: 'Leyenda del Gremio' },
   { id: 'misiones10', nombre: 'Servicial', desc: 'Completa 10 misiones.', cond: { tipo: 'stat', clave: 'misionCompletada', valor: 10 }, titulo: 'Servicial' },
   { id: 'fenix', nombre: 'Ave fénix', desc: 'Cae en la Torre y vuelve a intentarlo.', cond: { tipo: 'stat', clave: 'muerte', valor: 1 }, titulo: 'Ave Fénix' },
-  { id: 'naturalista', nombre: 'Naturalista', desc: 'Derrota a todos los tipos de enemigo de los pisos 1-10.', cond: { tipo: 'bestiarioCompleto' }, titulo: 'Naturalista' }
+  { id: 'naturalista', nombre: 'Naturalista', desc: 'Derrota a todos los tipos de enemigo de la Torre.', cond: { tipo: 'bestiarioCompleto' }, titulo: 'Naturalista' }
 ];

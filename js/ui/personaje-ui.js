@@ -2,12 +2,9 @@
    VENTANAS DE PERSONAJE (C) Y HABILIDADES (K)
    ===================================================================== */
 const PersonajeUI = {
+  /** El personaje se ve en el Perfil (junto al inventario, estilo Lost Ark) */
   abrir(pestana) {
-    Ventana.abrir({
-      id: 'personaje', titulo: 'Personaje', pestana,
-      pestanas: [{ id: 'stats', nombre: 'Estadísticas' }, { id: 'titulos', nombre: 'Títulos' }],
-      render: (c, v) => v.pestana === 'stats' ? this.renderStats(c) : this.renderTitulos(c)
-    });
+    InventarioUI.abrir({ perfil: pestana === 'titulos' ? 'titulos' : pestana === 'stats' ? 'atributos' : 'equipo' });
   },
 
   renderStats(cuerpo) {
@@ -17,7 +14,7 @@ const PersonajeUI = {
     const sig = RANGOS[RANGOS.indexOf(rango) + 1];
     const filas = STATS_CLAVES.map(k => {
       const s = k === 'critico' ? '%' : '';
-      const actual = k === 'vida' ? j.vida + ' / ' : k === 'mana' ? j.mana + ' / ' : '';
+      const actual = k === 'vida' ? Math.round(j.vida) + ' / ' : k === 'mana' ? Math.round(j.mana) + ' / ' : '';
       return `<tr><td>${NOMBRES_STAT[k]}</td><td>${des.base[k]}</td><td>${des.atributos[k] ? '+' + des.atributos[k] : '·'}</td><td>${des.equipo[k] ? '+' + des.equipo[k] : '·'}</td><td>${des.bonos[k] ? '+' + des.bonos[k] : '·'}</td><td><b>${actual}${des.total[k]}${s}</b></td></tr>`;
     }).join('');
     const atributos = Object.entries(ATRIBUTOS).map(([id, a]) => {
@@ -106,8 +103,9 @@ const HabilidadesUI = {
         <img src="${Items.iconoLibre(h.icono, h.colores)}">
         <div class="hab-info"><b>${h.nombre}</b> <span class="nivel-hab">${n}/${h.nivelMax}</span>
           <div class="hab-tipo">${h.tipo === 'activa' ? 'Activa' : 'Pasiva'}${req.nivel ? ' · Nv ' + req.nivel : ''}${req.habilidad ? ' · tras ' + HABILIDADES[req.habilidad].nombre : ''}</div>
-          <p>${h.desc}</p><div class="hab-detalle">${detalle}</div></div>
-        ${this.enEntrenador ? `<button class="boton boton-mini ${puedeBoton ? 'boton-dorado' : ''}" data-accion="aprender" data-valor="${id}" ${puedeBoton ? '' : 'disabled'} title="${motivo || ''}">${n ? 'Mejorar' : 'Aprender'}</button>` : ''}
+          <p>${h.desc}</p><div class="hab-detalle">${detalle}</div>
+          ${h.despertar ? `<div class="hab-despertar ${n >= 3 ? 'activo' : ''}"><b>Despertar · Nv 3</b> ${h.despertar}</div>` : ''}</div>
+        ${this.enEntrenador ? `<button class="boton boton-mini ${puedeBoton ? 'boton-dorado' : ''}" data-accion="aprender" data-valor="${id}" ${puedeBoton ? '' : 'disabled'} title="${motivo || ''}">${n ? 'Mejorar' : 'Aprender'} (${Progresion.costeHabilidad(id)} pt)</button>` : ''}
       </div>`;
     }).join('')}</div>`).join('<div class="conector-arbol">▼</div>');
     cuerpo.innerHTML = `<div class="inv-barra"><span>Puntos de habilidad: <b class="puntos ${j.puntosHabilidad ? 'hay' : ''}">${j.puntosHabilidad}</b></span>

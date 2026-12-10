@@ -42,6 +42,16 @@ const Guardado = {
     datos.flags = datos.flags || {};
     datos.records = datos.records || { pisoMaximo: 0 };
     datos.npcsHablados = datos.npcsHablados || {};
+    // v1.0: misiones principales renombradas (la historia se reescribió)
+    const m = datos.misiones;
+    if (m) {
+      const cambios = { p3_criptas: 'p3_insignias', p4_sombras: 'p4_cartas' };
+      for (const [viejo, nuevo] of Object.entries(cambios)) {
+        if (m.completadas && m.completadas[viejo]) { m.completadas[nuevo] = m.completadas[viejo]; delete m.completadas[viejo]; }
+        if (m.activas && m.activas[viejo]) { delete m.activas[viejo]; }
+        if (m.seguida === viejo) m.seguida = null;
+      }
+    }
     return datos;
   }
 };

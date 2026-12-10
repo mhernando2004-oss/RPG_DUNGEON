@@ -62,8 +62,16 @@ const Dialogo = {
     if (npcDef) {
       nombre.textContent = npcDef.nombre;
       marco.classList.remove('oculto');
-      Sprites.retrato(lienzo, npcDef.apariencia, { accesorios: npcDef.accesorios, clase: npcDef.clase });
+      marco.classList.toggle('retrato-pintado', !!(npcDef.retrato && Atlas.existe(npcDef.retrato)));
+      if (npcDef.retrato && Atlas.existe(npcDef.retrato)) {
+        // Retrato dibujado a mano (pack de retratos de Snakerser)
+        const ctx = lienzo.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+        Atlas.dibujar(ctx, npcDef.retrato, 0, 0, { escala: lienzo.width / 64 });
+      } else Sprites.retrato(lienzo, npcDef.apariencia, { accesorios: npcDef.accesorios, clase: npcDef.clase });
     } else if (hablante && typeof hablante === 'object') {
+      marco.classList.remove('retrato-pintado');
       nombre.textContent = hablante.nombre;
       marco.classList.remove('oculto');
       const ctx = lienzo.getContext('2d');

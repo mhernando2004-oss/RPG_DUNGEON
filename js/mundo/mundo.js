@@ -22,6 +22,11 @@ const Mundo = {
   /** Carga una zona y coloca al jugador (x, y en tiles) */
   cargarMapa(id, x, y, dir) {
     this.mapa = this.obtenerMapa(id);
+    CONFIG.ESCARCHA = this.mapa.escarcha;
+    if (Juego.datos && Juego.datos.flags && !Juego.datos.flags['visitado_' + id]) {
+      Juego.datos.flags['visitado_' + id] = true;
+      Eventos.emitir('zonaVisitada', { mapa: id });
+    }
     this.limpiarBurbujas();
     Efectos.limpiar();
     Accion.reiniciar();
@@ -31,10 +36,11 @@ const Mundo = {
       this.jugador.x = x * CONFIG.TILE;
       this.jugador.y = y * CONFIG.TILE;
       this.jugador.dir = dir || 'abajo';
-      const d = DIRECCIONES[this.jugador.dir];
-      this.jugador.mira = { x: d.x, y: d.y };
+      // La dirección guardada es de pantalla: mirar "abajo" en pantalla es (+1, +1) en el mundo
+      const d = { abajo: [1, 1], arriba: [-1, -1], izquierda: [-1, 1], derecha: [1, -1] }[this.jugador.dir] || [1, 1];
+      this.jugador.mira = { x: d[0] * 0.7071, y: d[1] * 0.7071 };
       this.jugador.moviendose = false;
-      Camara.centrar(this.jugador.x, this.jugador.y - 8, this.mapa);
+      Camara.centrar(this.jugador.x - 8, this.jugador.y - 8, this.mapa);
     }
     Minimapa.preparar(this.mapa);
     document.body.classList.toggle('en-torre', id === 'torre');
@@ -60,6 +66,7 @@ const Mundo = {
     });
     Paneles.mostrarNombreZona(this.mapa.nombre, subtitulo || this.mapa.subtitulo);
     this.transicionando = false;
+    if (typeof MapaMundo !== 'undefined') MapaMundo.alLlegar(destino.mapa);
     Juego.guardar(true);
   },
 
@@ -91,7 +98,7 @@ const Mundo = {
     Juego.datos.mundo.y = j.y / CONFIG.TILE;
     Juego.datos.mundo.dir = j.dir;
 
-    Camara.seguir(j.x, j.y - 8, this.mapa, dt);
+    Camara.seguir(j.x - 8, j.y - 8, this.mapa, dt);
 
     // Monstruos de la Torre y combate en tiempo real
     if (simular) {
@@ -100,6 +107,7 @@ const Mundo = {
       for (const e of this.mapa.enemigos) { if (mando) e.actualizar(dt, this.mapa, objetivos); else e.interpolar(dt); }
       Accion.actualizarEstadosEnemigos(dt);
       Accion.actualizar(dt);
+      Mascotas.actualizar(dt);
       // Los monstruos muertos se retiran al terminar su animación
       if (this.mapa.enemigos.some(e => !e.vivo && e.muriendo > 1)) this.mapa.enemigos = this.mapa.enemigos.filter(e => e.vivo || e.muriendo <= 1);
     }
@@ -109,6 +117,13 @@ const Mundo = {
       // (solo al caminar o esquivar: el pasito de un ataque no te saca por una puerta)
       for (const p of this.mapa.puertas) {
         if (!(j.moviendose || j.esquiva) || !Util.rectsSeSolapan(j.caja, p.rect)) continue;
+        if (p.destino && p.destino.bloqueo && !(p.destino.bloqueo.flag && Juego.datos.flags[p.destino.bloqueo.flag])) {
+          // Camino cerrado: aviso y un pasito atrás
+          if (!this._tAvisoBloqueo || Juego.t - this._tAvisoBloqueo > 1.5) { Notificaciones.mostrar(p.destino.bloqueo.texto, 'aviso'); Audio.sonido('error'); this._tAvisoBloqueo = Juego.t; }
+          const dv = j.mira || { x: 0, y: 1 };
+          this.empujarJugador(-dv.x * 12, -dv.y * 12);
+          break;
+        }
         if (p.destino) this.cambiarZona(p.destino);
         else if (p.accion === 'subir') Torre.subir();
         else if (p.accion === 'portal') Torre.salir('portal');
@@ -129,8 +144,8 @@ const Mundo = {
   /** Busca el interactuable más cercano delante del jugador */
   buscarObjetivo() {
     const j = this.jugador;
-    const d = DIRECCIONES[j.dir];
-    const frenteX = j.x + d.x * 10, frenteY = j.y - 4 + d.y * 10;
+    const d = j.mira || DIRECCIONES[j.dir];
+    const frenteX = j.x + d.x * 11, frenteY = j.y - 4 + d.y * 11;
     let mejor = null, mejorDist = Infinity;
     for (const it of this.mapa.interactuables()) {
       const margen = CONFIG.ALCANCE_INTERACCION + (it.alcance || 0);
@@ -200,7 +215,7 @@ const Mundo = {
       const b = this.burbujas[i];
       b.vida -= dt;
       if (b.vida <= 0) { b.el.remove(); this.burbujas.splice(i, 1); continue; }
-      const p = Juego.aPantalla(b.npc.x, b.npc.y - (b.npc.sentado ? 22 : 26));
+      const p = Juego.aPantallaAlto(b.npc.x, b.npc.y, b.npc.sentado ? 24 : 30);
       b.el.style.left = p.x + 'px';
       b.el.style.top = p.y + 'px';
     }
@@ -228,9 +243,12 @@ const Mundo = {
       return;
     }
     document.getElementById('aviso-texto').textContent = it.etiqueta;
-    const ax = it.rect.x + it.rect.w / 2;
-    const ay = it.tipo === 'npc' ? it.npc.y - (it.npc.sentado ? 22 : 25) : Objetos.limitesVisuales(it.objeto).y;
-    const p = Juego.aPantalla(ax, ay);
+    let p;
+    if (it.tipo === 'npc') p = Juego.aPantallaAlto(it.npc.x, it.npc.y, it.npc.sentado ? 22 : 28);
+    else if (it.objeto && it.objeto._tope) {
+      const v = Camara.vista, tp = it.objeto._tope;
+      p = { x: (tp.x - v.x) * Juego.escalaCSS, y: (tp.y - v.y) * Juego.escalaCSS };
+    } else p = Juego.aPantallaAlto(it.rect.x + it.rect.w / 2, it.rect.y + it.rect.h / 2, 18);
     aviso.style.left = p.x + 'px';
     aviso.style.top = (p.y - 4) + 'px';
     aviso.classList.remove('oculto');
@@ -243,48 +261,27 @@ const Mundo = {
     const mapa = this.mapa;
     if (!mapa) return;
     const cam = Camara.vista;
-    ctx.fillStyle = mapa.exterior ? P.bosqueOscuro : '#0b0810';
-    ctx.fillRect(0, 0, cam.ancho, cam.alto);
+    if (!mapa.escena) EscenaIso.construir(mapa);
 
-    // Suelo prerenderizado (solo la parte visible)
-    const sx = Math.max(0, cam.x), sy = Math.max(0, cam.y);
-    const sw = Math.min(cam.ancho, mapa.anchoPx - sx), sh = Math.min(cam.alto, mapa.altoPx - sy);
-    if (sw > 0 && sh > 0) ctx.drawImage(mapa.suelo, sx, sy, sw, sh, sx - cam.x, sy - cam.y, sw, sh);
-
-    ctx.save();
-    ctx.translate(-cam.x, -cam.y);
-
-    // Capas fijas (fondo, paredes, suelo)
-    for (const capa of ['fondo', 'pared', 'suelo']) {
-      for (const o of mapa.objetos) if (o.capa === capa && !o.oculto && this.visible(o, cam)) Objetos.dibujar(ctx, o, t);
+    // Personajes y monstruos (se ordenan junto a muros, árboles y objetos)
+    const din = [];
+    const dec = this.modoDecorado;
+    for (const n of mapa.npcs) din.push(this.dinamico(n, () => n.dibujar(ctx, cam), n.sentado ? 22 : 27, 20));
+    for (const e of mapa.enemigos) if (e.vivo || e.muriendo < 0.5) din.push(this.dinamico(e, () => e.dibujar(ctx, cam), e.tam + 6 + e.z, e.tam + 6));
+    if (this.jugador && !dec) {
+      const d = this.dinamico(this.jugador, () => this.dibujarJugador(ctx, cam), 27, 20);
+      d.jugador = true; din.push(d);
     }
+    if (Mascotas.ent && !dec) din.push(this.dinamico(Mascotas.ent, () => Mascotas.dibujar(ctx, cam, t), 22, 14));
+    if (typeof Red !== 'undefined' && Red.conectado && !dec) for (const r of Red.remotosEnZona()) din.push(this.dinamico(r, () => r.dibujar(ctx, cam), 27, 30));
 
-    // Objetos y personajes ordenados por profundidad (Y de los pies)
-    const lista = [];
-    for (const o of mapa.objetos) if (o.capa === 'normal' && !o.oculto && this.visible(o, cam)) lista.push({ y: o.ordenY, o });
-    for (const n of mapa.npcs) lista.push({ y: n.y, n });
-    for (const e of mapa.enemigos) if (e.vivo || e.muriendo < 0.5) lista.push({ y: e.y, e });
-    if (this.jugador && !this.modoDecorado) lista.push({ y: this.jugador.y, j: this.jugador });
-    if (typeof Red !== 'undefined' && Red.conectado && !this.modoDecorado) for (const r of Red.remotosEnZona()) lista.push({ y: r.y, r });
-    lista.sort((a, b) => a.y - b.y);
-    ctx.restore();
-
-    // Zonas de peligro y botín (por debajo de los personajes)
-    if (!this.modoDecorado) Accion.dibujarSuelo(ctx, cam, t);
-
-    for (const e of lista) {
-      if (e.o) { ctx.save(); ctx.translate(-cam.x, -cam.y); Objetos.dibujar(ctx, e.o, t); ctx.restore(); }
-      else if (e.n) e.n.dibujar(ctx, cam);
-      else if (e.e) e.e.dibujar(ctx, cam);
-      else if (e.j) this.dibujarJugador(ctx, cam);
-      else if (e.r) e.r.dibujar(ctx, cam);
-    }
+    EscenaIso.dibujar(ctx, mapa, cam, t, din, () => { if (!dec) Accion.dibujarSuelo(ctx, cam, t); });
 
     // Marcadores "!" (misión disponible) y "?" (lista para entregar)
     if (Juego.datos && !this.modoDecorado) {
       for (const n of mapa.npcs) {
         const marca = Misiones.marca(n.id);
-        if (marca) this.dibujarExclamacion(ctx, n.x - cam.x, n.y - cam.y - (n.sentado ? 27 : 30) + Math.round(Math.sin(t * 4) * 1.5), marca);
+        if (marca) { const q = Iso.pant(n.x, n.y, cam); this.dibujarExclamacion(ctx, q.x, q.y - (n.sentado ? 27 : 31) + Math.round(Math.sin(t * 4) * 1.5), marca); }
       }
       this.dibujarMarcadorMision(ctx, cam, t);
     }
@@ -298,6 +295,15 @@ const Mundo = {
     if (!this.modoDecorado) Accion.dibujarEncima(ctx, cam, t);
   },
 
+  /** Caja de orden y límites en pantalla de algo que se mueve */
+  dinamico(e, dibujar, alto, ancho) {
+    const p = Iso.p(e.x, e.y);
+    return {
+      minX: e.x - 4, maxX: e.x + 4, minY: e.y - 3, maxY: e.y + 3,
+      sx0: p.x - ancho / 2 - 2, sx1: p.x + ancho / 2 + 2, sy0: p.y - alto - 4, sy1: p.y + 4, dibujar
+    };
+  },
+
   dibujarJugador(ctx, cam) {
     const d = Juego.datos.jugador;
     this.jugador.dibujar(ctx, cam, d.apariencia, { clase: d.clase, equipo: Sprites.equipoDe(d) });
@@ -307,7 +313,8 @@ const Mundo = {
   dibujarMarcadorMision(ctx, cam, t) {
     const m = Misiones.marcadorEnMapa(this.mapa.id);
     if (!m) return;
-    let x = m.x - cam.x, y = m.y - cam.y + Math.sin(t * 4) * 2;
+    const q = Iso.pant(m.x, m.y, cam);
+    let x = q.x, y = q.y - 10 + Math.sin(t * 4) * 2;
     const margen = 10;
     const fuera = x < margen || y < margen || x > cam.ancho - margen || y > cam.alto - margen;
     x = Util.limitar(x, margen, cam.ancho - margen); y = Util.limitar(y, margen + 4, cam.alto - margen);
@@ -323,7 +330,7 @@ const Mundo = {
   visible(o, cam) {
     const margen = 64;
     return o.px + o.w * 16 + margen > cam.x && o.px - margen < cam.x + cam.ancho &&
-           o.py + o.h * 16 + margen > cam.y && o.py - margen * 2 < cam.y + cam.alto;
+           o.py + o.h * 16 + margen > cam.y && o.py - (o.margen ? o.margen[0] + 16 : margen * 2) < cam.y + cam.alto;
   },
 
   dibujarExclamacion(ctx, x, y, marca = '!') {
@@ -341,19 +348,23 @@ const Mundo = {
     ctx.fillRect(x - 1, y, 1, 3);
   },
 
-  /** Esquinas doradas parpadeantes alrededor del objetivo (como el contorno de la imagen) */
+  /** Resaltado dorado del objetivo: esquinas alrededor del NPC o rombo en el suelo bajo el objeto */
   dibujarResaltado(ctx, cam, t) {
     const it = this.objetivo;
-    let r;
-    if (it.tipo === 'npc') r = { x: it.npc.x - 9, y: it.npc.y - (it.npc.sentado ? 21 : 24), w: 18, h: it.npc.sentado ? 20 : 26 };
-    else r = Objetos.limitesVisuales(it.objeto);
-    const a = 0.65 + Math.sin(t * 6) * 0.35;
-    const x = Math.round(r.x - cam.x), y = Math.round(r.y - cam.y), w = Math.round(r.w), h = Math.round(r.h);
-    const L = 4;
+    const a = 0.6 + Math.sin(t * 6) * 0.4;
     ctx.fillStyle = `rgba(242,193,78,${a})`;
-    for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
-      ctx.fillRect(sx > 0 ? cx : cx - L, cy - (sy > 0 ? 0 : 1), L, 1);
-      ctx.fillRect(cx - (sx > 0 ? 0 : 1), sy > 0 ? cy : cy - L, 1, L);
+    if (it.tipo === 'npc') {
+      const q = Iso.pant(it.npc.x, it.npc.y, cam);
+      const h = it.npc.sentado ? 21 : 27, x = q.x - 10, y = q.y - h, w = 20, L = 4;
+      for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+        ctx.fillRect(sx > 0 ? cx : cx - L, cy - (sy > 0 ? 0 : 1), L, 1);
+        ctx.fillRect(cx - (sx > 0 ? 0 : 1), sy > 0 ? cy : cy - L, 1, L);
+      }
+      return;
     }
+    // Rombo en el suelo alrededor de la zona de interacción
+    const r = it.rect, m = 2;
+    const esq = [[r.x - m, r.y - m], [r.x + r.w + m, r.y - m], [r.x + r.w + m, r.y + r.h + m], [r.x - m, r.y + r.h + m]].map(([x, y]) => Iso.pant(x, y, cam));
+    for (let i = 0; i < 4; i++) Iso.lineaPixel(ctx, esq[i], esq[(i + 1) % 4], 3);
   }
 };

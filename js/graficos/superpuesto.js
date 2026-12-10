@@ -86,7 +86,7 @@ const Superpuesto = {
     for (const e of Mundo.mapa.enemigos) {
       if (!e.vivo || e.jefe) continue;
       if (!e.elite && ((!e.agro && e.vida >= e.max) || (e.vida >= e.max && Juego.t - e.ultimoGolpe > 3))) continue;
-      const p = this.aLienzo(e.x, e.y - e.tam - 5 - e.z);
+      const p = this.aLienzo(...Iso.va(e.x, e.y, e.tam + 6 + e.z));
       const w = Math.round((e.elite ? 24 : 18) * esc), h = Math.max(3, Math.round(1.8 * esc));
       this.barra(ctx, p.x - w / 2, p.y, w, h, e.vida / e.max, e.estados);
       if (e.elite) {
@@ -98,7 +98,7 @@ const Superpuesto = {
     // Nombres y vida de los compañeros en línea
     if (typeof Red !== 'undefined' && Red.conectado) {
       for (const r of Red.remotosEnZona()) {
-        const p = this.aLienzo(r.x, r.y - 27);
+        const p = this.aLienzo(...Iso.va(r.x, r.y, 29));
         ctx.font = `600 ${Math.round(base * 0.85)}px 'Pixelify Sans', monospace`;
         this.textoBorde(ctx, r.nombre, p.x, p.y - h(esc), '#cfe6ff', '#0b0e1a', Math.max(2, esc * 0.7));
         const w = Math.round(16 * esc), hh = Math.max(3, Math.round(1.5 * esc));

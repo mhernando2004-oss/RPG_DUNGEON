@@ -18,6 +18,7 @@ const Ventana = {
     document.addEventListener('mouseover', (e) => {
       const el = e.target.closest('[data-tip]');
       if (!el || Util.esTactil()) return;
+      if (el.classList.contains('seleccionado') && document.getElementById('la-ctx')) return; // el menú contextual manda
       const info = UI.tips[el.dataset.tip];
       if (!info) return;
       const tip = document.getElementById('tooltip');
@@ -34,6 +35,7 @@ const Ventana = {
     this.actual = { ...def, pestana: def.pestana || (def.pestanas ? def.pestanas[0].id : null) };
     document.getElementById('ventana-sistema').classList.remove('oculto');
     document.getElementById('ventana-sistema').dataset.ventana = def.id || '';
+    document.getElementById('ventana-sistema').classList.toggle('modo-la', def.modo === 'la');
     Juego.bloquear('ventana');
     document.body.classList.add('con-ventana');
     Audio.sonido('abrir');
@@ -75,6 +77,12 @@ const Ventana = {
   }
 };
 
+/** Ilustraciones grandes para el tooltip de algunos consumibles */
+const ARTE_GRANDE_ITEMS = {
+  pocion_pequena: 'frasco_vida', pocion: 'frasco_vida', pocion_mana: 'frasco_mana', antidoto: 'frasco_veneno',
+  bomba_fuego: 'frasco_fuego', elixir_hierro: 'frasco_hielo', elixir_rapidez: 'frasco_energia', elixir_fuerza: 'frasco_fuego'
+};
+
 const UI = {
   tips: {},
   contadorTip: 0,
@@ -100,7 +108,7 @@ const UI = {
 
   /** Hueco con un objeto (o vacío) */
   slot(item, op = {}) {
-    if (!item) return `<div class="slot vacio ${op.clase || ''}" ${op.attrs || ''}>${op.iconoVacio ? `<img class="fantasma" src="${Items.iconoLibre(op.iconoVacio, { p: '#3b4670', P: '#2a3456', s: '#3b4670', S: '#2a3456', o: '#2a3456', y: '#3b4670', w: '#3b4670', b: '#2a3456' })}">` : ''}</div>`;
+    if (!item) return `<div class="slot vacio ${op.clase || ''}" ${op.attrs || ''}>${op.iconoVacio ? `<img class="fantasma" src="${Items.iconoLibre(op.iconoVacio, { p: '#5b4f42', P: '#453b31', s: '#5b4f42', S: '#453b31', o: '#453b31', y: '#5b4f42', w: '#5b4f42', b: '#453b31' })}">` : ''}</div>`;
     const b = Items.base(item);
     const rareza = Items.apilable(item) ? 'comun' : item.rareza;
     const tip = this.tip(item, op.tipOp || {});
@@ -110,6 +118,8 @@ const UI = {
       ${item.mejora ? `<span class="mejora">+${item.mejora}</span>` : ''}
       ${item.bloqueado ? '<span class="candado">🔒</span>' : ''}
       ${op.equipado ? '<span class="equipado">E</span>' : ''}
+      ${op.mejora ? '<span class="insignia-mejora" title="Mejor que lo que llevas">▲</span>' : ''}
+      ${op.nuevo ? '<span class="insignia-nuevo">NUEVO</span>' : ''}
     </button>`;
   },
 
@@ -133,8 +143,20 @@ const UI = {
     const j = Juego.datos.jugador;
     const apilable = Items.apilable(item);
     const r = apilable ? null : Items.rareza(item);
-    let html = `<div class="tt-nombre r-texto-${r ? r.id : 'comun'}">${this.esc(Items.nombre(item))}</div>`;
-    html += `<div class="tt-tipo">${NOMBRES_TIPO[b.tipo]}${r ? ' · ' + r.nombre : ''}${b.clases ? ' · ' + b.clases.map(c => CLASES[c].nombre).join('/') : ''}</div>`;
+    let html = '';
+    // Ilustración grande de las pociones (Torchlit Pixels)
+    const arte = ARTE_GRANDE_ITEMS[b.id || (typeof item === 'string' ? item : item.base)];
+    const rid = r ? r.id : 'comun';
+    const nivelObj = Items.esEquipo(item) ? `<div class="tt-nivel">Nivel de objeto <b>${(b.nivel || 1) * 10 + (item.mejora || 0) * 5 + Items.indiceRareza(rid) * 4}</b></div>` : '';
+    html += `<div class="tt-cabecera r-fondo-${rid}">
+      <div class="tt-icono slot r-${rid}"><img src="${Items.icono(item)}" alt=""></div>
+      <div class="tt-titulos"><div class="tt-nombre r-texto-${rid}">${this.esc(Items.nombre(item))}</div>
+      <div class="tt-tipo">${NOMBRES_TIPO[b.tipo]}${r ? ' · <span class="r-texto-' + rid + '">' + r.nombre + '</span>' : ''}${b.clases ? ' · ' + b.clases.map(c => CLASES[c].nombre).join('/') : ''}</div>${nivelObj}</div></div>`;
+    if (arte && Atlas.existe(arte)) html += `<div class="tt-arte"><img src="${Atlas.url(arte)}" alt=""></div>`;
+    if (Items.esEquipo(item)) {
+      const pct = Math.round((item.mejora || 0) / MEJORA.maximo * 100);
+      html += `<div class="tt-calidad"><span>Mejora +${item.mejora || 0}</span><div class="tt-calidad-barra"><i style="width:${pct}%"></i></div></div>`;
+    }
     if (Items.esEquipo(item)) {
       const st = Items.stats(item);
       const equipado = op.sinComparar ? null : Inventario.equipadoComparable(item);
@@ -142,7 +164,6 @@ const UI = {
       html += `<div class="tt-bloque">${this.listaStats(st, comparar)}</div>`;
       if (Object.keys(item.bonus || {}).length) html += `<div class="tt-bonus">Bonificaciones: ${Object.entries(item.bonus).map(([k, v]) => '+' + v + ' ' + NOMBRES_STAT[k]).join(', ')}</div>`;
       if ((item.gemas || []).length) html += `<div class="tt-gemas">${item.gemas.map(g => g ? `<span class="gema"><img src="${Items.icono(g)}">${CATALOGO[g].nombre}</span>` : '<span class="gema vacia">◇ Hueco libre</span>').join('')}</div>`;
-      html += `<div class="tt-linea">Mejora: <b>+${item.mejora || 0}</b> / ${MEJORA.maximo}</div>`;
       const nivelOk = (b.nivel || 1) <= j.nivel;
       html += `<div class="tt-linea ${nivelOk ? '' : 'baja'}">Nivel requerido: ${b.nivel || 1}</div>`;
       if (b.set) {

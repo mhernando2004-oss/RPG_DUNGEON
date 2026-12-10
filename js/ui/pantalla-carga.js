@@ -14,6 +14,7 @@ const PantallaCarga = {
   fondo: null,                     // capa estática prerenderizada
 
   CONSEJOS: [
+    'Los 20 pisos de la Torre son el TUTORIAL. Al final, una hoguera abre el mapa del mundo.',
     'Cuando un monstruo brilla en rojo, va a atacar: esquiva con Shift en el último momento.',
     'Mantén pulsado el botón de ataque para encadenar golpes sin parar.',
     'Las habilidades se aprenden con Kael, el entrenador del Claro.',
@@ -21,7 +22,11 @@ const PantallaCarga = {
     'El equipo raro, épico y legendario brilla en el suelo con un haz de luz.',
     'Q bebe una poción de vida y R una de maná, incluso en mitad del combate.',
     'Brann, el herrero, puede forjar equipo con los materiales de los monstruos.',
-    'Desde el piso 10 vigila el Caballero sin Rostro. Nadie ha vuelto para contarlo.'
+    'Desde el piso 10 vigila el Caballero sin Rostro. Nadie ha vuelto para contarlo.',
+    'Lleva una técnica a nivel 3 y despertará: cada una gana un efecto nuevo.',
+    'En el inventario, doble clic equipa o usa un objeto. La flecha verde marca lo que te mejora.',
+    'El buzón del Claro recibe cartas sin remite. Léelas: alguien te está guiando.',
+    'Garrick no habla del piso 2. Quizá algún día te lo cuente.'
   ],
 
   mostrar() {

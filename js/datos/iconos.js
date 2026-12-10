@@ -172,6 +172,34 @@ const ICONOS = {
     '...obBo.owo.',
     '....obbo.o..'
   ],
+  mapa: [
+    '.oooooooooo.',
+    'olllLlllLllo',
+    'olullLlllLlo',
+    'oluulLllrLro',
+    'olluLlllLrlo',
+    'olllLuuLrLro',
+    'olllLlluLllo',
+    'ollyLlllLllo',
+    'olyyLlllLllo',
+    'olllLlllLllo',
+    '.oooooooooo.',
+    '............'
+  ],
+  huella: [
+    '.oo......oo.',
+    'ollo....ollo',
+    'ollo.oo.ollo',
+    '.oo.ollo.oo.',
+    '....ollo....',
+    '..oo.oo.oo..',
+    '.ollolloLlo.',
+    'olllllllllLo',
+    'olllllllllLo',
+    'ollllllllLLo',
+    '.oLLLLLLLLo.',
+    '..oooooooo..'
+  ],
   corazon: [
     '............',
     '.ooo....ooo.',

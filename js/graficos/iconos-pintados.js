@@ -371,6 +371,16 @@ const IconosPintados = {
     ctx.beginPath(); ctx.rect(alto ? 26 : 26, y0, 12, alto ? 11 : 10); this.pintar(ctx, this.lin(ctx, 26, 0, 38, 0, ['#d9a26a', '#9c6538']), 2);
     ctx.beginPath(); ctx.rect(24, alto ? 21 : 18, 16, 3); this.pintar(ctx, '#e8e2cc', 1.5);
   },
+  i_huevo(ctx, c) {
+    ctx.beginPath(); ctx.ellipse(32, 36, 17, 21, 0, 0, Math.PI * 2);
+    this.pintar(ctx, this.rad(ctx, 26, 28, 24, [Util.tono(c.p, 0.35), c.p, c.P]));
+    // Manchas
+    ctx.save(); ctx.shadowColor = 'transparent'; ctx.fillStyle = c.s || c.P;
+    for (const [x, y, r] of [[24, 30, 4], [38, 24, 3], [40, 42, 5], [27, 46, 3]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    this.brillo(ctx, () => { ctx.ellipse(32, 36, 11, 15, 0, Math.PI * 1.1, Math.PI * 1.45); }, 0.7, 3);
+    this.destello(ctx, 47, 15, 6, '#fff3c4');
+  },
   i_pocion(ctx, c) { this.frasco(ctx, c, false); },
   i_elixir(ctx, c) { this.frasco(ctx, c, true); this.destello(ctx, 46, 20, 6, '#fff3c4'); },
 

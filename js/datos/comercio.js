@@ -18,7 +18,8 @@ const TIENDAS = {
       { id: 'casco_hierro', piso: 4 }, { id: 'armadura_hierro', piso: 4 }, { id: 'guantes_hierro', piso: 4 }, { id: 'botas_hierro', piso: 4 },
       { id: 'anillo_plata', piso: 4 }, { id: 'amuleto_luna', piso: 5 },
       { id: 'espada_plata', piso: 6 }, { id: 'baston_lunar', piso: 6 }, { id: 'daga_sombria', piso: 7 }, { id: 'arco_elfico', piso: 7 },
-      { id: 'anillo_rubi', piso: 7 }
+      { id: 'anillo_rubi', piso: 7 },
+      { id: 'huevo_slimito', piso: 3 }, { id: 'huevo_buho', piso: 5 }
     ]
   },
   alquimista: {
@@ -48,25 +49,38 @@ const CARTAS = {
   },
   lore_piso1: {
     unica: true, condicion: { piso: 1 }, remitente: 'Archivo del Gremio', asunto: 'Diario de un explorador (I)',
-    texto: '«Día 1. La puerta se abrió sola, como si nos esperara. Dentro, el aire huele a lluvia aunque no llueve. Los slimes nos miran... ¿se puede decir que miran?»\n\nFragmento hallado en el piso 1. Autor desconocido.'
+    texto: '«Día 1. La puerta se abrió sola, como si nos esperara. Dentro, el aire huele a lluvia aunque no llueve. Los slimes nos miran... ¿se puede decir que miran?»\n\nFragmento hallado en el piso 1. Autor desconocido. Archivado por orden de Mirella.'
   },
   lore_piso3: {
-    unica: true, condicion: { piso: 3 }, remitente: 'Mirella, recepción', asunto: '¡Has batido el récord del gremio!',
-    texto: '{nombre}:\n\n¡El piso 3! Once años sin que nadie pasara del segundo y llegas tú. Garrick no ha dicho nada, pero lo he visto sonreír.\n\nEl Gremio te envía una gratificación. Ahora el récord del gremio es tuyo.',
+    unica: true, condicion: { piso: 3 }, remitente: 'Mirella, recepción', asunto: 'Has batido el récord del Gremio',
+    texto: '{nombre}:\n\nEl piso 3. Once años sin que nadie pasara del segundo, y llegas tú con tu licencia todavía oliendo a tinta.\n\nHe tenido que repintar la placa. Garrick no ha dicho nada, pero se ha quedado mirándola un buen rato.\n\nAdjunto la gratificación del Gremio. Te la has ganado.',
     adjuntos: { oro: 150, objetos: [['rubi', 1], ['pocion', 2]] }
   },
   lore_piso5: {
     unica: true, condicion: { piso: 5 }, remitente: 'Archivo del Gremio', asunto: 'Diario de un explorador (II)',
-    texto: '«Día 6. Los esqueletos llevan insignias del Gremio. Insignias de hace cien años. No quiero pensar en lo que significa.»'
+    texto: '«Día 6. Los esqueletos llevan insignias del Gremio. Insignias de hace cien años. Uno de ellos sostenía un mapa en blanco, como si esperase a que alguien lo dibujara.»'
   },
   lore_piso8: {
-    unica: true, condicion: { piso: 8 }, remitente: 'Remitente desconocido', asunto: 'Sin asunto',
-    texto: 'Sube.\nSube más.\nEl caballero del décimo piso no tiene rostro porque se lo dio a la Torre.\nTú todavía tienes el tuyo. Cuídalo.'
+    unica: true, condicion: { piso: 8 }, remitente: 'Sin remite', asunto: '(sin asunto)',
+    texto: 'Sube.\nSube más.\n\nEl caballero del décimo piso no tiene rostro porque se lo dio a la Torre a cambio de no morir. Tú todavía tienes el tuyo. Cuídalo.\n\nNo le digas a Garrick que te escribo. Todavía no.'
+  },
+  lore_piso12: {
+    unica: true, condicion: { piso: 12 }, remitente: 'Sin remite', asunto: '(sin asunto)',
+    texto: 'La forja sigue encendida porque alguien no deja que se apague.\nNo le tengas miedo al fuego. Él tampoco eligió quedarse.\n\nSi Brann pregunta, dile que la marca sigue siendo la misma.'
+  },
+  lore_piso16: {
+    unica: true, condicion: { piso: 16 }, remitente: 'Sin remite', asunto: 'Mapa',
+    texto: 'Te dibujo lo que recuerdo:\n\nPiso 17: ceniza.\nPiso 18: ceniza y voces.\nPiso 19: su espada clavada en la puerta.\nPiso 20: la hoguera. Y él, delante.\n\nCuando caiga, no lo mires a la cara. Mírale las manos. Las manos no cambian.\n\n— I.'
   },
   lore_jefe10: {
     unica: true, remitente: 'Archivo del Gremio', asunto: 'Diario de un explorador (III)',
-    texto: '«Último día. El caballero ha caído y detrás había una escalera que sube hacia una luz blanca. La puerta del piso 11 está sellada con una barrera como la de la entrada. Alguien, o algo, decide cuándo podemos seguir.»',
+    texto: '«Último día. El caballero ha caído y detrás había una escalera hacia una luz roja. Diez pisos más arriba, dicen, arde una hoguera que lleva al mundo de fuera. Si alguien encuentra este diario: no subáis solos.»',
     adjuntos: { objetos: [['polvo_estelar', 2]] }
+  },
+  lore_jefe20: {
+    unica: true, remitente: 'Iria Valcorta', asunto: 'Gracias',
+    texto: '{nombre}:\n\nLo has liberado. Once años guardando esa hoguera para que nadie cruzara antes de estar preparado. Así era Tobal: terco hasta para cuidar de los demás.\n\nYo salí antes. La Torre me dejó pasar porque él se quedó. No me lo perdonaré nunca.\n\nVoy hacia el Bosque Susurrante. Allí hay otra torre, más pequeña y más antigua, y creo que es la raíz de esta. Si quieres respuestas, sígueme. Si quieres vivir tranquilo, quédate en Aurora. Las dos cosas son de valientes.\n\nDile a Garrick que lo siento. Que nunca le culpé.\n\n— Iria',
+    adjuntos: { objetos: [['mapa_iria', 1]] }
   },
   rango: {
     remitente: 'Mirella, recepción', asunto: 'Ascenso a rango {rango}',
@@ -152,3 +166,9 @@ const DESMONTAR = {
   mitico:     [['mineral_plata', 4], ['esencia_oscura', 3], ['polvo_estelar', 4]]
 };
 const PRECIO_EXTRAER_GEMA = 80;
+
+/* Dificultad: forjar cuesta más oro y más materiales (ver ECONOMIA en items.js) */
+for (const r of RECETAS) {
+  r.oro = Math.round(r.oro * ECONOMIA.MULT_FORJA_ORO);
+  r.materiales = r.materiales.map(([id, n]) => [id, Math.ceil(n * ECONOMIA.MULT_FORJA_MATERIALES)]);
+}

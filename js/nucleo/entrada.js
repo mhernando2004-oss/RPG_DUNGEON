@@ -20,6 +20,8 @@ const Entrada = {
     esquivar: ['ShiftLeft', 'ShiftRight'],
     pocion: ['KeyQ'],
     pocionMana: ['KeyR'],
+    bomba: ['KeyF'],
+    antidoto: ['KeyG'],
     pausa: ['Escape', 'KeyP'],
     personaje: ['KeyC'],
     inventario: ['KeyI'],
@@ -28,6 +30,7 @@ const Entrada = {
     minimapa: ['KeyM'],
     bestiario: ['KeyB'],
     online: ['KeyO'],
+    mascotas: ['KeyN'],
     arriba: ['KeyW', 'ArrowUp'],
     abajo: ['KeyS', 'ArrowDown'],
     izquierda: ['KeyA', 'ArrowLeft'],
@@ -153,6 +156,14 @@ const Entrada = {
     const largo = Math.hypot(x, y);
     if (largo > 1) { x /= largo; y /= largo; }
     return { x, y };
+  },
+
+  /** El eje de pantalla (WASD) convertido a una dirección del mundo isométrico */
+  ejeMundo() {
+    const e = this.eje();
+    if (!e.x && !e.y) return e;
+    const w = Iso.vMundo(e.x, e.y), l = Math.hypot(w.x, w.y) || 1, k = Math.hypot(e.x, e.y);
+    return { x: w.x / l * k, y: w.y / l * k };
   },
 
   pulsado(accion) { return this.pulsaciones.has(accion); },

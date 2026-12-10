@@ -15,6 +15,7 @@ window.addEventListener('load', async () => {
       // Fuentes pixel (si no hay internet, se sigue con la monoespaciada)
       if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, Util.esperar(2500)]);
     }],
+    ['Desempolvando el arte', () => Atlas.cargar()],
     ['Pintando el mundo', () => { cargarPaleta(); Pixel.generarIconos(); MarcosPixel.generar(); }],
     ['Despertando a los monstruos', () => { for (const id of Object.keys(ENEMIGOS)) { Monstruos.sprite(id); Monstruos.sprite(id, { blanco: true }); } }],
     ['Ordenando el almacén', () => { for (const id of Object.keys(CATALOGO)) Items.lienzoIcono(id); }],

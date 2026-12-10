@@ -4,7 +4,7 @@
    ===================================================================== */
 const CONFIG = {
   TILE: 16,                         // tamaño de un tile en píxeles "lógicos"
-  VERSION_JUEGO: '0.2.0',            // se muestra en la pantalla de carga
+  VERSION_JUEGO: '1.1.0',            // se muestra en la pantalla de carga
   CLAVE_GUARDADO: 'torreCienPisos.partida',
   VERSION_GUARDADO: 1,
 
@@ -22,6 +22,7 @@ const CONFIG = {
   VELOCIDAD_TEXTO: 45,              // caracteres por segundo del efecto máquina de escribir
   ORO_INICIAL: 50,
   PRECIO_POSADA: 10,
+  PRECIO_HABITACION: 600,   // habitación propia en la posada (pago único)
 
   // Tamaño aproximado de la vista en píxeles del mundo (define el zoom).
   // Más grande = personajes más pequeños y más entorno a la vista.

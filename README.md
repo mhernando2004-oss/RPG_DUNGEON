@@ -1,4 +1,4 @@
-# La Torre de los Cien Pisos · v0.2.0
+# La Torre de los Cien Pisos · v1.1.0
 
 RPG de acción en HTML, CSS y JavaScript (Canvas 2D), sin librerías ni imágenes:
 todo el pixel art, los iconos, la música y los sonidos se generan con código.
@@ -20,12 +20,72 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Esquivar (invulnerable un instante) | Shift o clic derecho | Botón » |
 | Habilidades | 1 · 2 · 3 · 4 | 4 botones redondos |
 | Poción de vida / maná | Q / R | Botón de poción |
+| Bomba de fuego (hacia el ratón) / Antídoto | F / G | — |
 | Hablar, abrir, avanzar diálogos | E o Intro (Espacio fuera de la Torre) | Botón A / tocar la caja |
 | Inventario · Personaje · Habilidades · Misiones · Bestiario | I · C · K · J · B | Botones del HUD |
+| Mascotas | N | Botón del HUD |
+| Menú de juego (y mapa del mundo) | Esc | Botón «Menú» |
 | Mundo en línea (quién hay, «Ir con él», jugar sin conexión) | O | Botón del HUD |
-| Minimapa grande · Pausa | M · Esc | Tocar el minimapa · ⚙ |
+| Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.1.0 · Diario, mapas y triportales estilo Lost Ark:**
+  - **Diario de misiones (J):** pestañas En curso / Guía / Completadas, buscador, grupos plegables con contador
+    (Prólogo, encargos, tablón, diarias) y ficha con descripción, objetivos con barra, recompensas con iconos y
+    botones Seguir / Ver en el mapa / Abandonar. El tablón del Gremio usa la misma ventana, agrupado por rango.
+  - **Minimapa:** el mapa de la zona en pergamino sobre pizarra, en la misma vista isométrica que el juego,
+    centrado en ti, con flecha y cono de visión, servicios, misiones (! ?), salidas, enemigos y zoom (+ −).
+  - **Mapa (M):** pestaña Zona con nombres de lugares, leyenda y **triportales**; pestaña Mapa del mundo pintado
+    (mares, relieve, regiones y caminos) con zoom (rueda o + −) y arrastre.
+  - **Triportales:** piedras azules en el Claro (3) y en Villa Aurora (5). Se activan al acercarte; luego, desde el
+    mapa, te llevan al instante a cualquier triportal activado de una zona abierta (no funcionan dentro de la Torre).
+- **v1.0.1 · Perfil e inventario estilo Lost Ark:** las teclas I y C abren dos ventanas flotantes, una al lado
+  de la otra y sin oscurecer el mundo. **Perfil de personaje** (pestañas Equipo, Atributos y Títulos): ficha con
+  emblema de clase, huecos de equipo alrededor del personaje (se gira arrastrando), nivel de objeto equipado y
+  conseguido, y atributos básicos y de combate. **Inventario**: filtros con iconos, rejilla compacta con huecos
+  bloqueados, ordenar/ampliar y el oro abajo. Clic derecho equipa, usa o desequipa; clic izquierdo abre un menú.
+- **Gran actualización v1.0.0 «Prólogo»:**
+  - **Vista isométrica** estilo Lost Ark: suelos, muros, casas, la Torre y el templo se construyen en 3D
+    isométrico (`js/graficos/iso.js`, `escena-iso.js`, `objetos-iso.js`); los edificios se vuelven
+    transparentes cuando te tapan. La lógica, las colisiones y el modo en línea siguen en coordenadas del mundo.
+  - **Arte remodelado y original:** los sprites de los packs pasan por un remodelado propio (Scale2x, paleta
+    del juego con sombras violetas y luces doradas, contorno selectivo, biselado y halos de encantamiento por
+    familia de objeto). Los objetos que faltaban (guantes, huevos, pergaminos, insignias...) están dibujados a mano.
+  - **Inventario nuevo:** ficha con nivel de equipo y poder, personaje sobre pedestal que se puede girar,
+    casillas con fondo por rareza, flecha verde ▲ si un objeto te mejora, etiqueta NUEVO, barra de capacidad,
+    doble clic para equipar o usar, y tooltips con cabecera de rareza, nivel de objeto y barra de mejora.
+  - **Habilidades mejoradas:** tajos con fotogramas de efecto (del Monster Pack, recoloreados por elemento),
+    estrellas de impacto, destellos, columnas de luz, runas giratorias, grietas y quemaduras en el suelo.
+    Cada técnica activa **despierta** al nivel 3 y gana un efecto nuevo (onda de choque, supernova, cruz de sombras...).
+  - **Historia reescrita:** el Prólogo «La Prueba de la Torre» con 9 misiones principales (Mirella, Garrick, Brann
+    y la alcaldesa Brisa), cartas sin remite que guían al jugador, últimas palabras de los guardianes y un final
+    que lleva a Villa Aurora. Diálogos de todos los personajes revisados y nuevas misiones secundarias.
+  - **Interfaz estilo «Crimson»:** paneles oscuros con filetes de bronce y oro y gemas carmesí, tipografías pixel
+    incluidas (Jacquard 24, Pixelify Sans, Jersey 10), diálogos cinematográficos con bandas negras, cartel de
+    zona al llegar, seguimiento de misión con capítulo, avisos importantes en estandarte y registro lateral de botín.
+- **Arte nuevo (v0.5.0):** iconos dibujados a mano para casi todo el equipo, pociones y materiales; retratos pintados
+  en los diálogos; Templo de la Aurora, cerezos y pinos en Villa Aurora; estatuas y candelabros en el Gremio; cama
+  nueva en tu habitación; cristales que brillan en los pisos altos de la Torre; y un monstruo nuevo animado, el
+  **Rábano mágico** (pisos 1-4). Créditos en `CREDITOS.md`; todo va en un atlas (`js/datos/atlas.js`).
+- **La Torre (20 pisos) es el TUTORIAL:** guardianes en el piso 10 (Caballero sin Rostro) y en el 20 (Señor de las Cenizas).
+  Al vencer al del 20 se enciende una **hoguera** que abre el **mapa del mundo**.
+- **Mundo abierto por zonas (estilo Pokémon):** el mapa del mundo (`js/datos/mundo.js` y `js/ui/mapa-mundo.js`) muestra
+  las regiones unidas por caminos. La **zona principal es Villa Aurora**, donde empieza la aventura. Desde cualquier
+  hoguera se viaja a las zonas abiertas, y las zonas también se unen a pie por los bordes del mapa (el sur de Villa
+  Aurora lleva al Claro). Bosque Susurrante, Costa de Sal, Picos Helados, Dunas de Ámbar y Ciudadela Real: próximamente.
+- **Interfaz estilo Lost Ark:** barra superior con hora, avisos, monedas y zona; panel central con vida | orbe | maná y
+  habilidades | objetos; barra inferior con nivel de combate y accesos con nombre. **Esc** abre el **Menú de juego**
+  (Expedición, Personaje, Aventura, Guía y Comunidad).
+- **Muy difícil (v0.3.0):** los monstruos pegan mucho más (`DANO_ENEMIGOS` 2,4), subir de nivel cuesta mucho más,
+  solo das 1 punto de habilidad cada 2 niveles y cada rango de habilidad cuesta más puntos. El equipo cae poco y
+  la tienda y la forja son caras, pero **los objetos importan**: las estadísticas del equipo valen ×1,8
+  (`ECONOMIA` en `js/datos/items.js`).
+- **Mascotas (tecla N):** Lobezno, Slimito, Búho sabio y Dragoncito. Te siguen, suman estadísticas, luchan en la
+  Torre (y algunas curan o dan maná), suben de nivel con cada monstruo y tus amigos las ven en línea.
+  Se consiguen con **huevos**: Slimito y Búho en la tienda de Tobías; Lobezno muy raro de lobos y élites; Dragoncito
+  de los jefes. Datos en `js/datos/mascotas.js`.
+- **Banco y posada con interior:** en el banco abres la **caja fuerte** directamente (sin hablar con Don Ferrán).
+  En la posada puedes **comprar tu habitación** (600 oro, pago único): cama gratis para recuperarte y baúl privado.
 - **Combate en tiempo real:** cada clase lucha distinto.
   - Guerrero: combo de 3 tajos; el tercero empuja.
   - Pícaro: 4 cuchilladas rápidas.
@@ -45,7 +105,7 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 - **Equipo:**
   - Iconos pintados y marcos por rareza: común gris, poco común verde, raro azul, épico morado, legendario dorado (con brillo) y mítico rojo.
   - Inventario con el muñeco del personaje, sets y gemas, y la forja con mejoras de +1 a +10.
-- **La Torre:** pisos 1-10, botín que cae al suelo y se recoge al acercarse, cofres (y mímicos), y una escalera que se abre al despejar el piso.
+- **La Torre:** pisos 1-20 (5 monstruos nuevos en la segunda mitad), botín que cae al suelo y se recoge al acercarse, cofres (y mímicos), y una escalera que se abre al despejar el piso.
 - **Gremio y Claro:** NPCs, tiendas, alquimista, banco, posada, buzón, misiones con rango de F a S, bestiario y 27 logros con títulos.
 - **En línea:**
   - Mundo compartido automático (P2P con PeerJS, funciona desde GitHub Pages); si el anfitrión se va, otro toma el relevo.
@@ -78,7 +138,8 @@ servidor/              ← servidor propio opcional, Node.js + Socket.IO (ver se
 | Enemigos y jefes (con su sprite en texto) | `enemigos.js` |
 | Pisos, plantillas de salas, temas y jefes por piso | `torre.js` |
 | Misiones, logros, música y sonidos | `misiones.js`, `logros.js`, `musica.js` |
-| Mapas, NPCs y diálogos | `mapas.js`, `npcs.js`, `dialogos.js` |
+| Mapas (también banco, posada y habitación), NPCs y diálogos | `mapas.js`, `npcs.js`, `dialogos.js` |
+| Mascotas (bonificaciones, ataques, sprites) | `mascotas.js` |
 
 ## Ajustes rápidos
 - Zoom (cuánto mundo se ve): `VISTA_ANCHO` y `VISTA_ALTO` en `js/nucleo/config.js`.

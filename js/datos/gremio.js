@@ -19,4 +19,4 @@ const RECORD_GREMIO_INICIAL = 2;
 const TITULO_INICIAL = 'Recién llegado';
 
 /** XP necesaria para pasar de nivel n a n+1 (la progresión completa llega en la fase 3) */
-const xpParaNivel = (nivel) => Math.floor(100 * Math.pow(nivel, 1.5));
+const xpParaNivel = (nivel) => Math.floor(260 * Math.pow(nivel, 1.85));   // subir de nivel cuesta mucho

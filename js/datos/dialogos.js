@@ -18,35 +18,40 @@ const DIALOGOS = {
     inicio: 'saludo',
     nodos: {
       saludo: {
-        texto: ['¡Buenas! Te damos la bienvenida al Gremio de Aventureros de Valdoria.', '¿Vienes a registrarte? Hoy no hay mucha cola... bueno, nunca la hay.'],
+        texto: ['Cierra, que entra el frío.', '...Bienvenido al Gremio de Aventureros de Valdoria. Soy Mirella. Llevo el registro, las misiones y, cuando hace falta, las cartas a las familias.', '¿Vienes a inscribirte?'],
         opciones: [
-          { texto: 'Sí, quiero ser aventurero.', ir: 'hoja' },
-          { texto: '¿Qué es exactamente el Gremio?', ir: 'gremio' }
+          { texto: 'Sí. Quiero subir a la Torre.', ir: 'hoja' },
+          { texto: '¿Qué es exactamente el Gremio?', ir: 'gremio' },
+          { texto: '¿Cartas a las familias?', ir: 'cartas' }
         ]
       },
       gremio: {
-        texto: ['Somos la casa de todos los aventureros del reino. Repartimos misiones, pagamos recompensas y llevamos el registro de quién sube a la Torre.', 'Y sobre todo, de quién vuelve.', 'Entonces, ¿te registro?'],
-        opciones: [{ texto: 'Sí, adelante.', ir: 'hoja' }]
+        texto: ['Somos lo que queda entre el reino y la Torre. Damos trabajo, pagamos recompensas y apuntamos quién sube.', 'Y, sobre todo, quién baja.', '¿Te inscribo?'],
+        opciones: [{ texto: 'Adelante.', ir: 'hoja' }]
+      },
+      cartas: {
+        texto: ['La Torre no siempre devuelve a la gente. Cuando no lo hace, alguien tiene que contarlo bien.', 'Prefiero que no tenga que escribir la tuya. ¿Te inscribo?'],
+        opciones: [{ texto: 'Adelante.', ir: 'hoja' }]
       },
       hoja: {
-        texto: ['Perfecto. Veamos tu hoja...', 'Nombre: {nombre}. Clase: {clase}. Experiencia en la Torre: ninguna.', 'Firma aquí, aquí... y aquí. ¡Listo!'],
+        texto: ['Nombre: {nombre}. Oficio: {clase}. Experiencia en la Torre: ninguna. Como todos.', 'Firma aquí. Y aquí. Esta es la renuncia: el Gremio no responde de lo que te pase dentro.', 'Listo. Ya eres de los nuestros.'],
         ir: 'rango'
       },
       rango: {
-        texto: ['Desde hoy eres aventurero de rango F. Es el más bajo, pero todo el mundo empieza igual.', 'Completa misiones y tu rango irá subiendo: F, E, D, C, B, A... y S, que solo tienen las leyendas.'],
+        texto: ['Empiezas en rango F. Cada misión cumplida suma puntos y, con ellos, el rango sube: E, D, C, B, A.', 'El rango S no lo tiene nadie vivo. Tómatelo como un objetivo, no como una promesa.'],
         ir: 'record'
       },
       record: {
-        texto: ['Una cosa más. La Torre tiene cien pisos y cada diez hay un guardián.', 'El récord del gremio es el piso {recordGremio}. Desde hace once años.', 'No te pido que lo superes. Te pido que vuelvas.'],
+        texto: ['Ahora lo importante. Los veinte primeros pisos de la Torre son la Prueba: el tutorial del Gremio.', 'Cada diez pisos hay un guardián. En el veinte arde una hoguera apagada; quien la enciende gana el derecho a salir a los caminos del reino.', 'Y que no te engañe la palabra «tutorial»: también mata. El récord del Gremio sigue en el piso {recordGremio}. Lo puso Garrick, el de la barra, hace once años.'],
         opciones: [
-          { texto: 'Llegaré a la cima.', ir: 'cima' },
-          { texto: 'Volveré, lo prometo.', ir: 'volver' }
+          { texto: 'Lo superaré.', ir: 'cima' },
+          { texto: 'Volveré. Lo prometo.', ir: 'volver' }
         ]
       },
-      cima: { texto: ['Je. Eso dice todo el mundo el primer día. Ojalá tengas razón.'], ir: 'final' },
-      volver: { texto: ['Así me gusta. La gente prudente es la que llega lejos.'], ir: 'final' },
+      cima: { texto: ['Todos lo dicen el primer día. Ojalá seas el primero que lo cumple.'], ir: 'final' },
+      volver: { texto: ['Esa es la única promesa que me importa. Guárdala.'], ir: 'final' },
       final: {
-        texto: ['Aquí tienes tu licencia. Saliendo por la puerta está el Claro: la forja, la tienda, la posada... y la entrada a la Torre.', 'Habla con los demás aventureros antes de salir. Algunos saben más de lo que parece. ¡Mucha suerte, {nombre}!'],
+        texto: ['Tu licencia. Fuera está el Claro: forja, tienda, posada... y al norte, la puerta de la Torre.', 'Habla con la gente de la sala antes de salir. Aquí cada consejo lo ha pagado alguien. Suerte, {nombre}.'],
         accion: 'registroCompleto', fin: true
       }
     }
@@ -58,16 +63,17 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['¡Hola, {nombre}! ¿En qué puedo ayudarte?'],
+        texto: ['{nombre}. ¿Qué necesitas?'],
         opciones: [
           { texto: 'Mi rango de aventurero', ir: 'rango' },
           { texto: 'Misiones principales', ir: 'misiones' },
           { texto: 'Háblame de la Torre', ir: 'torre' },
+          { texto: 'Háblame de Garrick', ir: 'garrick' },
           { texto: 'Nada, gracias', fin: true }
         ]
       },
       rango: {
-        texto: ['Ahora mismo eres rango {rango} ({nombreRango}).', 'Cada misión completada suma puntos de gremio. Cuando tengas suficientes te subiré de rango y te llegará una carta al buzón.'],
+        texto: ['Rango {rango} ({nombreRango}).', 'Cada encargo cumplido suma puntos de Gremio. Cuando llegues al siguiente rango te lo comunicaré por carta, como manda el reglamento.'],
         ir: 'inicio'
       },
       misiones: {
@@ -75,7 +81,11 @@ const DIALOGOS = {
         ir: 'inicio'
       },
       torre: {
-        texto: ['Nadie sabe quién la construyó. Apareció hace siglos, en una sola noche, en el centro del reino.', 'Cada piso es distinto. Los monstruos son más fuertes cuanto más subes, y cada diez pisos un guardián bloquea la escalera.', 'Garrick, el que está junto a la placa de récords, llegó al piso 2. Pregúntale, aunque no le gusta hablar de ello.'],
+        texto: ['Apareció en una sola noche, hace siglos. No hay crónica que diga quién la levantó ni para qué.', 'Cada piso es distinto y cada uno es peor que el anterior. Lo único que se repite son los guardianes: uno cada diez pisos.', 'Los sabios del reino dicen que la Torre «elige». Yo solo sé que nunca devuelve a nadie igual que entró.'],
+        ir: 'inicio'
+      },
+      garrick: {
+        texto: ['Garrick Mano de Hierro. Rango A, retirado. Hace once años guió a cinco aventureros hasta el piso 2.', 'Volvieron tres. Iria y Tobal se quedaron dentro. Garrick nunca ha querido contar cómo.', 'Desde entonces viene cada mañana, se sienta frente a la placa de récords y no se marcha hasta que cierro.'],
         ir: 'inicio'
       }
     }
@@ -86,15 +96,17 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['¿Qué miras? Sí, soy yo. El de la placa.'],
+        texto: ['¿Qué miras? Sí. Soy el de la placa.'],
         opciones: [
           { texto: '¿Cómo era el piso 2?', ir: 'piso2' },
           { texto: '¿Algún consejo?', ir: 'consejo' },
-          { texto: 'Nada, perdona.', fin: true }
+          { texto: '¿Quiénes eran Iria y Tobal?', ir: 'nombres' },
+          { texto: 'Nada. Perdona.', fin: true }
         ]
       },
-      piso2: { texto: ['Oscuro. Húmedo. Y lleno de cosas que no deberían estar vivas.', 'Subimos cinco. Bajamos tres. No pienso volver, novato.'], ir: 'inicio' },
-      consejo: { texto: ['Lleva pociones. Más de las que creas.', 'Y si una puerta te parece demasiado fácil de abrir... no la abras.'], ir: 'inicio' }
+      piso2: { texto: ['Oscuro. Húmedo. Con un pozo en el centro que no tiene fondo.', 'Subimos cinco. Bajamos tres. No me pidas más, novato.'], ir: 'inicio' },
+      consejo: { texto: ['Lleva más pociones de las que creas necesitar.', 'Cuando algo brille en rojo, apártate. No pienses: apártate.', 'Y si una puerta parece demasiado fácil de abrir... no la abras.'], ir: 'inicio' },
+      nombres: { texto: ['...', 'Iria leía mapas mejor que nadie. Tobal llevaba una espada que ardía cuando se enfadaba. Se enfadaba a menudo.', 'Eran mi responsabilidad. Con eso basta.'], ir: 'inicio' }
     }
   },
 
@@ -104,11 +116,11 @@ const DIALOGOS = {
     nodos: {
       inicio: {
         texto: [
-          'Hay varios papeles clavados con chinchetas:',
-          '· «Se buscan cazadores de slimes. Piso 1. Recompensa: 30 de oro.»\n· «Perdí un colgante en el piso 1. Lo quiero de vuelta. —G.»\n· «SE PROHÍBE dar de comer a los mímicos.»'
+          'Papeles clavados unos encima de otros, algunos tan viejos que la tinta se ha vuelto marrón.',
+          '· «Se buscan cazadores de slimes. Piso 1.»\n· «Perdí un colgante en el piso 1. Lo quiero de vuelta. —G.»\n· «SE PROHÍBE dar de comer a los mímicos.»'
         ],
         opciones: [
-          { texto: 'Aceptar una misión', accion: 'proximamente', param: 'El tablón de misiones llega en la Fase 5', fin: true },
+          { texto: 'Ver encargos', accion: 'abrirTablon', fin: true },
           { texto: 'Dejarlo', fin: true }
         ]
       }
@@ -120,7 +132,7 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['RÉCORD DEL GREMIO: PISO {recordGremio}\nGarrick Mano de Hierro y su grupo — hace 11 años.', 'TU RÉCORD PERSONAL: PISO {recordPersonal}'],
+        texto: ['RÉCORD DEL GREMIO: PISO {recordGremio}\nGarrick Mano de Hierro, Iria Valcorta, Tobal Brasa, Edda y Ruy — hace 11 años.', 'Debajo, alguien ha rascado una línea con la punta de un cuchillo: «Volved».', 'TU RÉCORD PERSONAL: PISO {recordPersonal}'],
         fin: true
       }
     }
@@ -132,19 +144,24 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['Alto. Esta es la entrada a la Torre de los Cien Pisos.', 'Veo tu licencia de rango {rango}. Todo en orden.'],
+        texto: ['Alto. Esta es la Puerta de la Torre.', 'Licencia de rango {rango}. En regla.'],
         opciones: [
           { texto: 'Quiero entrar.', ir: 'entrar' },
           { texto: '¿Sube mucha gente?', ir: 'gente' },
+          { texto: '¿Por qué hay guardia en la puerta?', ir: 'guardia' },
           { texto: 'Adiós.', fin: true }
         ]
       },
       entrar: {
-        texto: ['Adelante. Recuerda: dentro de cada sala hay un portal azul para volver. Úsalo si las cosas se ponen feas.'],
+        texto: ['Adelante. En cada sala hay un portal azul que te devuelve aquí. Úsalo antes de que sea tarde, no después.'],
         accion: 'menuTorre', fin: true
       },
       gente: {
-        texto: ['Cada semana suben unos cuantos. La mayoría baja por su propio pie desde el piso 1.', 'Los que no bajan... bueno, el gremio escribe a sus familias.'],
+        texto: ['Unos cuantos cada semana. La mayoría baja por su propio pie desde el piso 1, con la cara blanca.', 'Los que no bajan... Mirella escribe las cartas. Yo apunto los nombres.'],
+        ir: 'inicio'
+      },
+      guardia: {
+        texto: ['No es para que no entre nadie. Es para que no salga nada.', 'Once años sin incidentes. Me gustaría jubilarme con esa cifra.'],
         ir: 'inicio'
       }
     }
@@ -155,7 +172,7 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['Un arco de piedra negra. Al otro lado, una escalera sube hacia la oscuridad.\nTu récord: piso {recordPersonal}. Récord del gremio: piso {recordGremio}.'],
+        texto: ['Un arco de piedra negra, tibia al tacto, como si respirara. Al otro lado, una escalera sube hacia la oscuridad.\nTu récord: piso {recordPersonal}. Récord del Gremio: piso {recordGremio}.'],
         opciones: [
           { texto: 'Subir al piso 1', accion: 'entrarTorre', param: '1', fin: true },
           { texto: 'Continuar en el piso {pisoContinuar}', accion: 'entrarTorre', param: 'continuar', condicion: 'puedeContinuarTorre', fin: true },
@@ -170,15 +187,15 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['¡Pasa, pasa! Tobías, comerciante honrado. Casi siempre.'],
+        texto: ['¡Pasa, pasa! Tobías, comerciante honrado. Casi siempre. Los martes, seguro.'],
         opciones: [
           { texto: 'Quiero comerciar', accion: 'abrirTienda', param: 'mercader', fin: true },
-          { texto: '¿Qué vendes?', ir: 'vende' },
+          { texto: '¿De dónde sacas la mercancía?', ir: 'vende' },
           { texto: 'Adiós', fin: true }
         ]
       },
       vende: {
-        texto: ['Espadas, escudos, botas, pociones... y sobre todo lo que la gente me vende al volver de la Torre.', 'Si traes botín, te lo compro. Si no vuelves, tu botín lo compra otro. Así es el negocio.'],
+        texto: ['De la Torre, como todo en este pueblo. Lo que los aventureros bajan, yo lo vendo a los que van a subir.', 'Si traes botín, te lo compro. Si no vuelves, tu botín me lo vende otro. Es un negocio triste, pero redondo.'],
         ir: 'inicio'
       }
     }
@@ -189,15 +206,15 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['*clang* *clang* ¿Eh? Perdona, no te había oído. Soy Brann, el herrero.'],
+        texto: ['*clang* *clang* ...¿Eh? No te había oído. Brann. Herrero.'],
         opciones: [
           { texto: 'Usar la forja', accion: 'abrirForja', fin: true },
-          { texto: '¿Qué puedes hacer?', ir: 'puede' },
+          { texto: '¿Qué puedes hacer por mí?', ir: 'puede' },
           { texto: 'Adiós', fin: true }
         ]
       },
       puede: {
-        texto: ['Forjo armas y armaduras con los materiales que traigas de la Torre. La calidad... depende un poco de la suerte.', 'También mejoro equipo hasta +10. A partir de +5 puede fallar, pero no te preocupes: nunca rompo un objeto. Solo se pierden los materiales.', 'Y si algo no te sirve, lo desmonto y te devuelvo materiales.'],
+        texto: ['Forjo armas y armaduras con lo que traigas de la Torre. El metal de ahí dentro tiene memoria: a veces sale mejor de lo que debería.', 'Mejoro piezas hasta +10. Pasado el +5 el metal se resiste y puede fallar. Tranquilo: nunca rompo nada. Solo pierdes los materiales.', 'Y lo que no te sirva lo desmonto. Aquí no se tira nada.'],
         ir: 'inicio'
       }
     }
@@ -208,7 +225,7 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['Hmm... huele a aventurero nuevo. Soy Morgana. Pociones, elixires y alguna que otra explosión.'],
+        texto: ['Hmm. Hueles a miedo y a jabón barato. Aventurero nuevo. Morgana, alquimista.'],
         opciones: [
           { texto: 'Ver pociones', accion: 'abrirTienda', param: 'alquimista', fin: true },
           { texto: '¿Qué hacen los elixires?', ir: 'elixir' },
@@ -216,7 +233,7 @@ const DIALOGOS = {
         ]
       },
       elixir: {
-        texto: ['Las pociones curan al momento. Los elixires dan bonificaciones durante un rato: más fuerza, más defensa, más suerte...', 'No mezcles dos elixires iguales. El último que lo hizo todavía brilla por las noches.'],
+        texto: ['Las pociones curan al momento. Los elixires te cambian un rato: más fuerza, más aguante, más suerte...', 'No mezcles dos iguales. El último que lo hizo todavía brilla por las noches. Le va bien, en realidad: ahorra en velas.'],
         ir: 'inicio'
       }
     }
@@ -227,15 +244,16 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['¡Hola, cielo! Esto es la posada El Último Escalón. ¿Una cama caliente? Son {precioPosada} monedas.'],
+        texto: ['Bienvenido a El Último Escalón, cielo. Cama caliente y sopa espesa por {precioPosada} monedas.'],
         opciones: [
           { texto: 'Descansar ({precioPosada} oro)', accion: 'descansar', fin: true },
+          { texto: 'Comprar habitación propia', accion: 'entrarHabitacion', fin: true },
           { texto: '¿Por qué ese nombre?', ir: 'nombre' },
           { texto: 'Ahora no', fin: true }
         ]
       },
       nombre: {
-        texto: ['Porque para muchos aventureros fue el último sitio donde durmieron antes de subir a la Torre.', '...Lo sé, lo sé. Mi marido dice que es un nombre fatal para el negocio.'],
+        texto: ['Porque para muchos fue el último sitio donde durmieron antes de subir.', 'Mi marido dice que es un nombre fatal para el negocio. Yo digo que aquí nadie se va sin cenar. Que suban con el estómago lleno, al menos.'],
         ir: 'inicio'
       }
     }
@@ -246,14 +264,14 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['Don Ferrán, banquero y guardián del almacén. Lo que dejas aquí, aquí se queda. Pase lo que pase en la Torre.'],
+        texto: ['Don Ferrán, banquero y custodio del almacén. Lo que se guarda aquí, aquí se queda. Pase lo que pase ahí arriba.', 'No hace falta que hables conmigo cada vez: la caja fuerte de la pared te reconoce.'],
         opciones: [
           { texto: 'Abrir almacén', accion: 'abrirBanco', fin: true },
           { texto: '¿Cuánto cuesta?', ir: 'coste' },
           { texto: 'Adiós', fin: true }
         ]
       },
-      coste: { texto: ['Para los miembros del Gremio guardar es gratis. Paga el Gremio.', 'Ampliar el espacio... eso ya es otra historia.'], ir: 'inicio' }
+      coste: { texto: ['Para los miembros del Gremio, nada. Paga el Gremio.', 'Tengo cajas a nombre de gente que lleva años sin venir. No las abro. Uno nunca sabe quién va a volver.'], ir: 'inicio' }
     }
   },
 
@@ -262,15 +280,20 @@ const DIALOGOS = {
     inicio: 'inicio',
     nodos: {
       inicio: {
-        texto: ['¡Postura! ¡Respira! ...Ah, una cara nueva. Soy Kael, entrenador del Gremio.'],
+        texto: ['¡Pies firmes! ¡Respira! ...Una cara nueva. Kael, instructor del Gremio.'],
         opciones: [
           { texto: 'Aprender habilidades', accion: 'abrirEntrenador', fin: true },
           { texto: '¿Algún consejo de combate?', ir: 'consejo' },
+          { texto: '¿Qué es el despertar?', ir: 'despertar' },
           { texto: 'Adiós', fin: true }
         ]
       },
       consejo: {
-        texto: ['En la Torre no hay turnos: los monstruos no esperan. Ataca con el clic o con Espacio y encadena golpes.', 'Cuando un monstruo brille en rojo, va a atacar. ¡Esquiva con Shift en el último momento y no te tocará!', 'Las habilidades (1-4) gastan maná y tardan en recargarse. Y lleva pociones: Q para la vida, R para el maná.'],
+        texto: ['Ahí dentro nada espera su turno. Ataca con clic o Espacio y encadena golpes: el último del combo pega más.', 'Cuando un monstruo brille en rojo va a atacar. Esquiva con Shift en el último instante y no te tocará.', 'Las técnicas (1-4) gastan maná y tardan en recargar. Y bebe a tiempo: Q para la vida, R para el maná.'],
+        ir: 'inicio'
+      },
+      despertar: {
+        texto: ['Cuando dominas una técnica hasta su tercer nivel, despierta: cambia y hace algo más de lo que te enseñé.', 'No me preguntes cómo funciona. A mí me pasó con un puñetazo y desde entonces no puedo dar palmadas sin romper algo.'],
         ir: 'inicio'
       }
     }
@@ -279,47 +302,62 @@ const DIALOGOS = {
   gregor: {
     hablante: 'gregor',
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['¡Gracias otra vez! Mi hija lleva el colgante todos los días.', 'Cuando era joven yo también subía a la Torre... hasta el piso 1, claro.'], fin: true } }
+    nodos: { inicio: { texto: ['Mi nieta lleva el colgante todos los días. Dice que huele a slime. Yo digo que huele a suerte.', 'Yo también subí a la Torre de joven. Hasta el piso 1. Bajé corriendo, pero bajé. Eso también cuenta.'], fin: true } }
   },
 
   rosa: {
     hablante: 'rosa',
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['La mermelada de slime se vende sola. ¡Gracias a ti!'], fin: true } }
+    nodos: { inicio: { texto: ['La mermelada de slime se vende sola. No preguntes por la receta. Ni por el color.'], fin: true } }
   },
 
   escaleraSellada: {
-    hablante: { nombre: 'Escalera al piso 11', icono: 'estrella' },
+    hablante: { nombre: 'Escalera sellada', icono: 'estrella' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['Una barrera de luz blanca sella la escalera. Al tocarla oyes una voz: «Todavía no».', '(Los pisos 11 a 100 llegarán en próximas actualizaciones.)'], fin: true } }
+    nodos: { inicio: { texto: ['Una barrera de luz blanca cubre la escalera. Al tocarla, una voz suena dentro de tu cabeza: «Aún no».', '(Los pisos superiores de la Torre llegarán en próximas actualizaciones.)'], fin: true } }
   },
 
   /* ---------- Objetos del Claro ---------- */
   fuente: {
     hablante: { nombre: 'Fuente', icono: 'gota' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['El agua cae con un murmullo tranquilo. En el fondo brillan algunas monedas.', 'Una inscripción en el borde dice: «Para quienes subieron y no bajaron».'], fin: true } }
+    nodos: { inicio: { texto: ['El agua cae con un murmullo tranquilo. En el fondo brillan monedas de todas las épocas.', 'Una inscripción rodea el borde: «Por quienes subieron y no bajaron».'], fin: true } }
   },
   buzon: {
     hablante: { nombre: 'Buzón', icono: 'sobre' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['El buzón está vacío. Aquí te llegarán cartas del gremio, de los vecinos y la recompensa diaria.'], accion: 'proximamente', param: 'El buzón se activa en la Fase 2', fin: true } }
+    nodos: { inicio: { texto: ['Aquí llegan las cartas del Gremio, de los vecinos... y de vez en cuando alguna que no debería llegar.'], accion: 'abrirCorreo', fin: true } }
   },
   muneco: {
     hablante: { nombre: 'Muñeco de entrenamiento', icono: 'espada' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['¡Pum! El muñeco de paja se balancea... y vuelve a su sitio, impasible.', 'Tiene más remiendos que paja.'], fin: true } }
+    nodos: { inicio: { texto: ['¡Pum! El muñeco de paja se balancea... y vuelve a su sitio, impasible.', 'Tiene más remiendos que paja. Alguien le ha bordado un nombre en el pecho: «GARRICK».'], fin: true } }
   },
   hoguera: {
     hablante: { nombre: 'Hoguera', icono: 'corazon' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['Te calientas las manos junto al fuego. Huele a leña de pino.'], accion: 'calentarse', fin: true } }
+    nodos: { inicio: { texto: ['Te calientas las manos. El fuego huele a pino y a resina, y por un momento la Torre parece muy lejos.'], accion: 'calentarse', fin: true } }
   },
   cartel: {
     hablante: { nombre: 'Cartel', icono: 'pergamino' },
     inicio: 'inicio',
-    nodos: { inicio: { texto: ['↑ TORRE DE LOS CIEN PISOS\n← GREMIO · ALQUIMIA · BANCO · ENTRENADOR\n→ TIENDA · FORJA\n↓ POSADA'], fin: true } }
+    nodos: { inicio: { texto: ['↑ PUERTA DE LA TORRE\n← GREMIO · ALQUIMIA · BANCO · INSTRUCTOR\n→ TIENDA · FORJA\n↓ POSADA · CAMINO A VILLA AURORA'], fin: true } }
   },
+  templo: {
+    hablante: { nombre: 'Templo de la Aurora', icono: 'estrella' },
+    inicio: 'inicio',
+    nodos: { inicio: { texto: ['Las puertas del templo están cerradas. Una nota clavada en la madera: «He salido a bendecir los caminos. Volveré cuando se abran. —Hermana Alba».', '(El interior del templo llegará en una próxima actualización.)'], fin: true } }
+  },
+  cartelAurora: {
+    hablante: { nombre: 'Cartel', icono: 'pergamino' },
+    inicio: 'inicio',
+    nodos: { inicio: { texto: ['VILLA AURORA — «Donde empieza el camino»\n↑ Bosque Susurrante · → Costa de Sal · ← Picos Helados · ↓ El Claro y la Torre'], fin: true } }
+  },
+  cartelRutaNorte: { hablante: { nombre: 'Cartel', icono: 'pergamino' }, inicio: 'inicio', nodos: { inicio: { texto: ['↑ RUTA 1 · BOSQUE SUSURRANTE\nCamino cerrado por orden de la alcaldía. (Próximamente)'], fin: true } } },
+  cartelRutaEste: { hablante: { nombre: 'Cartel', icono: 'pergamino' }, inicio: 'inicio', nodos: { inicio: { texto: ['→ RUTA 2 · COSTA DE SAL\nPuente en reparación. (Próximamente)'], fin: true } } },
+  cartelRutaOeste: { hablante: { nombre: 'Cartel', icono: 'pergamino' }, inicio: 'inicio', nodos: { inicio: { texto: ['← RUTA 3 · PICOS HELADOS\nPaso cubierto de nieve. (Próximamente)'], fin: true } } },
+  cartelRutaSur: { hablante: { nombre: 'Cartel', icono: 'pergamino' }, inicio: 'inicio', nodos: { inicio: { texto: ['↓ EL CLARO Y LA TORRE DEL GREMIO'], fin: true } } },
+  cartelClaroSur: { hablante: { nombre: 'Cartel', icono: 'pergamino' }, inicio: 'inicio', nodos: { inicio: { texto: ['↓ CAMINO A VILLA AURORA\nSolo para quien haya encendido la hoguera del piso 20.'], fin: true } } },
   munecoNieve: {
     hablante: { nombre: 'Muñeco de nieve', icono: 'estrella' },
     inicio: 'inicio',

@@ -872,6 +872,7 @@ const Objetos = {
     o.px = o.x * T; o.py = o.y * T;
     o.capa = o.capa || tipo.capa || 'normal';
     o.exterior = mapa.exterior;
+    if (tipo.alPreparar) tipo.alPreparar(o);
     const defecto = (o.capa === 'normal') ? [{ x: o.px, y: o.py, w: o.w * T, h: o.h * T }] : [];
     o.solidos = tipo.colision ? tipo.colision(o, o.px, o.py) : defecto;
     o.ordenY = tipo.orden ? tipo.orden(o, o.px, o.py) : o.py + o.h * T;
@@ -879,18 +880,29 @@ const Objetos = {
     o.emisores = tipo.emisores ? tipo.emisores(o, o.px, o.py) : [];
     o._tipo = tipo;
     o._cache = null;
+    // Objetos apagados (p. ej. la hoguera final de la Torre): invisibles y sin luz hasta encenderse
+    if (o.apagado) { o._guardado = { solidos: o.solidos, luces: o.luces, emisores: o.emisores }; o.solidos = []; o.luces = []; o.emisores = []; o.oculto = true; }
+  },
+
+  /** Enciende un objeto apagado en el mapa actual */
+  encender(o, mapa) {
+    if (!o.apagado) return;
+    o.apagado = false; o.oculto = false;
+    const g = o._guardado || { solidos: [], luces: [], emisores: [] };
+    o.solidos = g.solidos; o.luces = g.luces; o.emisores = g.emisores;
+    mapa.solidos.push(...o.solidos); mapa.luces.push(...o.luces); mapa.emisores.push(...o.emisores);
   },
 
   /** Rectángulo que ocupa visualmente (para el resaltado dorado) */
   limitesVisuales(o) {
-    const [arriba, lados] = o._tipo.margen || [8, 4, 4];
+    const [arriba, lados] = o.margen || o._tipo.margen || [8, 4, 4];
     return { x: o.px - Math.min(lados, 4), y: o.py - Math.min(arriba, 16), w: o.w * 16 + Math.min(lados, 4) * 2, h: o.h * 16 + Math.min(arriba, 16) };
   },
 
   dibujar(ctx, o, t) {
     const tipo = o._tipo;
     if (!tipo) return;
-    const [arriba, lados, abajo] = tipo.margen || [8, 4, 4];
+    const [arriba, lados, abajo] = o.margen || tipo.margen || [8, 4, 4];
     if (!o._cache) {
       const ancho = o.w * 16 + lados * 2, alto = o.h * 16 + arriba + abajo;
       const { canvas, ctx: c } = Util.crearCanvas(ancho, alto);

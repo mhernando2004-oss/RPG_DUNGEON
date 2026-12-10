@@ -88,14 +88,21 @@ const Juego = {
 
   /** Convierte coordenadas del mundo a píxeles CSS de pantalla (para el HTML superpuesto) */
   aPantalla(wx, wy) {
-    const v = Camara.vista;
-    return { x: (wx - v.x) * this.escalaCSS, y: (wy - v.y) * this.escalaCSS };
+    const v = Camara.vista, q = Iso.p(wx, wy);
+    return { x: (q.x - v.x) * this.escalaCSS, y: (q.y - v.y) * this.escalaCSS };
+  },
+
+  /** Punto a 'h' píxeles de altura sobre los pies (x, y) → píxeles CSS */
+  aPantallaAlto(wx, wy, h) {
+    const p = this.aPantalla(wx, wy);
+    p.y -= h * this.escalaCSS;
+    return p;
   },
 
   /** Y al revés: de píxeles CSS (ratón) a coordenadas del mundo */
   aMundo(px, py) {
     const v = Camara.vista;
-    return { x: px / this.escalaCSS + v.x, y: py / this.escalaCSS + v.y };
+    return Iso.inv(px / this.escalaCSS + v.x, py / this.escalaCSS + v.y);
   },
 
   bloquear(motivo) { this.bloqueos.add(motivo); },
@@ -244,6 +251,7 @@ const Juego = {
       for (const [hueco, id] of Object.entries(EQUIPO_INICIAL[j.clase])) j.equipo[hueco] = Items.crear(id, { rareza: 'comun' });
     }
     if (!j.inventario) j.inventario = INVENTARIO_INICIAL.map(([id, n]) => Items.crear(id, { cantidad: n }));
+    def(j, 'mascotas', { tiene: {}, activa: null });
     def(d, 'almacen', { items: [], capacidad: CAPACIDAD_ALMACEN });
     def(d, 'correo', []);
     def(d, 'cartasEnviadas', {});
@@ -298,7 +306,13 @@ const Juego = {
     const ids = Object.keys(MISIONES).filter(id => MISIONES[id].tipo === 'principal');
     const activa = ids.find(id => ['activa', 'lista'].includes(Misiones.estado(id)));
     if (activa) return 'Tu misión ahora: «' + MISIONES[activa].nombre + '». ' + MISIONES[activa].descripcion;
-    if (ids.every(id => Misiones.estado(id) === 'completada')) return 'Has completado todas las misiones principales disponibles. ¡Eres el orgullo del gremio!';
-    return 'Ahora mismo no tengo ninguna misión principal para ti. Sigue subiendo la Torre.';
+    const disponible = ids.find(id => Misiones.estado(id) === 'disponible');
+    if (disponible) {
+      const d = MISIONES[disponible];
+      const quien = d.dador === 'recepcionista' ? 'yo misma' : (NPCS.find(n => n.id === d.dador) || {}).nombre || 'alguien del pueblo';
+      return 'Hay alguien esperándote: «' + d.nombre + '». Te lo encarga ' + quien + '.';
+    }
+    if (ids.every(id => Misiones.estado(id) === 'completada')) return 'El Prólogo ha terminado, ' + this.datos.jugador.nombre + '. Lo que venga ahora se escribirá fuera de esta Torre. Y tu nombre ya está en la placa.';
+    return 'Ahora mismo no tengo nada para ti. Sigue subiendo la Torre.';
   }
 };
