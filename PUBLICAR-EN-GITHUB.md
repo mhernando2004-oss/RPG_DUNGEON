@@ -31,6 +31,12 @@ El primero en entrar hace de anfitrión y los demás se conectan directamente a 
    En el mismo piso pelearéis contra los mismos monstruos y cada uno se llevará su propio botín y experiencia.
 4. Con la tecla **O** ves quién está conectado y dónde, y con **Ir con él** viajas hasta un compañero.
 
+## 4. Subir una versión nueva
+Cambia los archivos, haz commit y push como siempre. Si también subes la versión (en `js/nucleo/config.js`,
+`js/datos/novedades.js` y `version.json`; lo explica el README), quien esté jugando verá
+**«¡Valdoria se ha actualizado!»** en menos de un minuto y podrá actualizar sin perder la partida. Los que entren
+después verán las novedades abajo en la pantalla de carga.
+
 ## Cosas a tener en cuenta
 - El primero que entra hace de anfitrión sin enterarse; si cierra el juego, otro jugador toma el relevo solo
   (puede tardar unos segundos en volver a veros).

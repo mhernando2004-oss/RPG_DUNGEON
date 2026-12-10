@@ -79,7 +79,7 @@ const Red = {
 
   perfil() {
     const j = Juego.datos.jugador;
-    return { nombre: j.nombre, clase: j.clase, apariencia: j.apariencia, equipo: Sprites.equipoDe(j), nivel: j.nivel, mascota: Mascotas.perfil() };
+    return { nombre: j.nombre, clase: j.clase, apariencia: j.apariencia, equipo: Sprites.equipoDe(j), nivel: j.nivel, mascota: Mascotas.perfil(), version: CONFIG.VERSION_JUEGO };
   },
 
   async crearSala() {
@@ -488,7 +488,10 @@ class JugadorRemoto extends Personaje {
     this.anim = null;
   }
 
-  ponerPerfil(p) { this.perfil = p; this.nombre = p.nombre; }
+  ponerPerfil(p) {
+    this.perfil = p; this.nombre = p.nombre;
+    if (p && p.version && typeof Actualizaciones !== 'undefined') Actualizaciones.versionRemota(p.version);   // un amigo ya tiene la versión nueva
+  }
 
   recibirEstado(e, inmediato) {
     const cambioZona = this.zona !== e.zona;

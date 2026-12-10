@@ -25,4 +25,5 @@ window.addEventListener('load', async () => {
   ]);
   Juego.arrancar();
   await PantallaCarga.ocultar();
+  Actualizaciones.iniciar();      // comprueba cada minuto si se ha publicado una versión nueva
 });

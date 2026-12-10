@@ -15,6 +15,7 @@ const PantallaCarga = {
 
   CONSEJOS: [
     'Los 20 pisos de la Torre son el TUTORIAL. Al final, una hoguera abre el mapa del mundo.',
+    'Si sale una versión nueva mientras juegas, aparecerá un aviso arriba para actualizar sin perder la partida.',
     'En el inventario puedes arrastrar los objetos: a otra casilla, a tu equipo para ponértelos o fuera para tirarlos.',
     'Cuando un monstruo brilla en rojo, va a atacar: esquiva con Shift en el último momento.',
     'Mantén pulsado el botón de ataque para encadenar golpes sin parar.',
@@ -37,6 +38,7 @@ const PantallaCarga = {
     this.ctx = this.canvas.getContext('2d');
     document.getElementById('carga-version').textContent = 'v' + CONFIG.VERSION_JUEGO;
     document.getElementById('carga-consejo').textContent = 'Consejo: ' + Util.elegir(this.CONSEJOS);
+    this.pintarNovedades();
     this.crearCielo();
     this.activo = true;
     let ultimo = performance.now();
@@ -73,6 +75,51 @@ const PantallaCarga = {
     this.progreso = 1;
     document.getElementById('carga-paso').textContent = '¡Listo!';
     await Util.esperar(350);
+    // Si el juego se ha actualizado desde la última vez, se espera a que el jugador lea las novedades
+    if (typeof Actualizaciones !== 'undefined') {
+      if (Actualizaciones.recienActualizado()) await this.esperarContinuar();
+      Actualizaciones.marcarVista();
+    }
+  },
+
+  /** «Pulsa cualquier tecla para continuar» (o sigue solo a los 30 s) */
+  esperarContinuar() {
+    const paso = document.getElementById('carga-paso');
+    paso.textContent = Util.esTactil() ? 'Toca la pantalla para continuar' : 'Pulsa cualquier tecla o haz clic para continuar';
+    paso.classList.add('continuar');
+    return new Promise(ok => {
+      const fin = () => {
+        window.removeEventListener('keydown', fin, true); window.removeEventListener('pointerdown', fin, true);
+        clearTimeout(tope); paso.classList.remove('continuar'); ok();
+      };
+      const tope = setTimeout(fin, 30000);
+      setTimeout(() => { window.addEventListener('keydown', fin, true); window.addEventListener('pointerdown', fin, true); }, 150);
+    });
+  },
+
+  /** Panel de novedades abajo a la izquierda: lo que ha cambiado desde la última versión jugada */
+  pintarNovedades() {
+    const caja = document.getElementById('carga-novedades');
+    const em = document.querySelector('.carga-version em');
+    if (!caja || typeof Actualizaciones === 'undefined') return;
+    const nuevo = Actualizaciones.recienActualizado();
+    const lista = Actualizaciones.pendientes();
+    if (em) em.style.display = nuevo ? '' : 'none';
+    if (!lista.length) { caja.classList.add('oculto'); return; }
+    const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const cambios = [];
+    for (const n of lista) for (const c of n.cambios) cambios.push(c);
+    const MAX = 3, vis = cambios.slice(0, MAX), resto = cambios.length - vis.length;
+    const subtitulo = lista.length > 1
+      ? lista.length + ' versiones nuevas desde la v' + esc(Actualizaciones.versionVista())
+      : '«' + esc(lista[0].titulo) + '» · ' + esc(lista[0].fecha);
+    caja.innerHTML = `
+      <div class="cn-cab">${nuevo ? '<em>¡NUEVO!</em>' : ''}<span>${nuevo ? 'Actualizado a la' : 'Novedades de la'} <b>v${esc(CONFIG.VERSION_JUEGO)}</b></span></div>
+      <div class="cn-titulo">${subtitulo}</div>
+      <ul>${vis.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${resto > 0 ? `<div class="cn-mas">y ${resto} cambio${resto > 1 ? 's' : ''} más</div>` : ''}`;
+    caja.classList.toggle('es-nuevo', nuevo);
+    caja.classList.remove('oculto');
   },
 
   async ocultar() {

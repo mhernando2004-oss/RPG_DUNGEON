@@ -1,4 +1,4 @@
-# Valdoria: Ceniza y Alba · v1.2.1
+# Valdoria: Ceniza y Alba · v1.3.0
 
 *(antes «La Torre de los Cien Pisos»: la Torre es ahora solo el prólogo del juego)*
 
@@ -31,6 +31,12 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.3.0 · Siempre al día:** abajo a la izquierda de la pantalla de carga salen las novedades de la versión
+  (o de todas las que te has perdido, con «¡NUEVO!»); si vienes de una versión anterior, la carga espera a que pulses
+  una tecla para que dé tiempo a leerlas. Si se publica una versión nueva mientras alguien juega, en menos de un minuto
+  le sale arriba «¡Valdoria se ha actualizado!» con lo que ha cambiado y el botón **Actualizar ahora** (guarda la
+  partida, descarga la versión nueva saltándose la caché y recarga) o **Más tarde** (queda una pastilla arriba).
+  Si un amigo entra al mundo con una versión más nueva, también avisa. Ver «Publicar una versión nueva».
 - **v1.2.1 · Dificultad rebajada:** los monstruos hacen la mitad de daño base y su ataque ya no sube un 38 %
   por piso, sino un 6 % (sigue subiendo porque los monstruos de arriba son más fuertes). Jefes con la mitad de
   daño y el ataque especial un 20 % más flojo, élites algo más suaves, los monstruos atacan menos seguido,
@@ -156,6 +162,17 @@ servidor/              ← servidor propio opcional, Node.js + Socket.IO (ver se
 
 ## Ajustes rápidos
 - Zoom (cuánto mundo se ve): `VISTA_ANCHO` y `VISTA_ALTO` en `js/nucleo/config.js`.
-- Versión que sale en la pantalla de carga: `VERSION_JUEGO` en `js/nucleo/config.js`.
+- Versión que sale en la pantalla de carga: `VERSION_JUEGO` en `js/nucleo/config.js` (ver abajo).
+
+## Publicar una versión nueva (con aviso a quien esté jugando)
+1. Sube `VERSION_JUEGO` en `js/nucleo/config.js` (por ejemplo de `1.3.0` a `1.4.0`).
+2. Añade la versión **al principio** de la lista `NOVEDADES` en `js/datos/novedades.js`: versión, fecha,
+   título y 2–3 cambios cortos, escritos para los jugadores.
+3. Pon esa misma versión, título y cambios en **`version.json`** (en la raíz, junto a `index.html`).
+   Es el archivo que el juego consulta cada minuto: si su versión es mayor que la que tiene cargada un jugador,
+   le sale el aviso de actualización. Las tres cosas tienen que coincidir.
+4. Commit + Push. Cuando GitHub Pages termina de publicar (el ✓ verde en *Actions*), los que estén jugando
+   ven el aviso en menos de un minuto. Ya no hace falta pedirles que pulsen Ctrl+F5.
+- Abriendo `index.html` con doble clic (`file://`) no se comprueba nada: el aviso solo funciona desde la web.
 - Dificultad del combate (vida y daño de los monstruos, regeneración, esquiva): `COMBATE` en `js/datos/combate.js`.
 - Quitar la nieve: `ESCARCHA: false` en `js/nucleo/config.js`.
