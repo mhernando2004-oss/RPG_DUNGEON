@@ -862,6 +862,7 @@ body.tactil .hud-combate .hud-ranuras { display: none; }
   display: flex; align-items: center; gap: 8px; font-family: var(--fuente-texto); font-weight: 700; font-size: 15px; color: #fff;
   text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0,.8); }
 .carga-version b { letter-spacing: 1px; }
+.carga-version span { font-family: 'Press Start 2P', monospace; font-size: 11px; font-weight: 400; }
 .carga-version em { font-style: normal; font-size: 11px; padding: 2px 7px; border-radius: 4px; color: #fff;
   background: linear-gradient(180deg, #ff7a5c, #e0484f); box-shadow: 0 0 10px rgba(224, 72, 79,.7), inset 0 1px 0 rgba(255, 255, 255,.4); animation: latido 1.6s infinite; }
 @media (max-height: 500px) {
@@ -1920,3 +1921,14 @@ body.con-ventana .notificacion { background: linear-gradient(270deg, rgba(10, 8,
 .mw-emblema.mini { width: 10px; height: 10px; box-shadow: 0 0 0 1px #1a1206; }
 .mw-lista button.bloqueada .mw-emblema.mini { background: linear-gradient(135deg, #b8bcc6, #5d6370); }
 @media (max-width: 900px) { .mp-zona, .mw { grid-template-columns: 1fr; } .mp-lado { max-height: 30vh; } }
+
+/* ---------- Arrastrar objetos en el inventario ---------- */
+.inv-fantasma { position: fixed; z-index: 9999; width: 40px; height: 40px; transform: translate(-50%, -50%) scale(1.1); pointer-events: none;
+  image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .8)) drop-shadow(0 0 6px rgba(90, 169, 255, .6)); }
+.inv-fantasma.tirar { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .8)) drop-shadow(0 0 8px rgba(255, 80, 60, .9)); opacity: .8; }
+.slot.arrastrado { opacity: .3; }
+.slot.destino { outline: 2px solid #5aa9ff !important; outline-offset: 1px; filter: brightness(1.25); }
+body.arrastrando-objeto, body.arrastrando-objeto * { cursor: grabbing !important; }
+body.arrastrando-objeto .slot:hover { transform: none; }
+.la-ventanas .slot img { -webkit-user-drag: none; user-select: none; }
+.la-inv-rejilla .slot[data-uid], .la-hueco .slot[data-uid] { touch-action: none; }

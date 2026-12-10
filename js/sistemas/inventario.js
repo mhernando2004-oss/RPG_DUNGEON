@@ -104,6 +104,8 @@ const Inventario = {
     const hueco = Items.base(it).tipo;
     const anterior = this.j.equipo[hueco];
     const idx = this.j.inventario.indexOf(it);
+    if (anterior) anterior.hueco = it.hueco;   // lo que te quitas ocupa la casilla de lo que te pones
+    delete it.hueco;
     if (anterior) this.j.inventario.splice(idx, 1, anterior);
     else this.j.inventario.splice(idx, 1);
     this.j.equipo[hueco] = it;
@@ -114,12 +116,15 @@ const Inventario = {
     return true;
   },
 
-  desequipar(hueco) {
+  /** destino: casilla de la mochila donde dejarlo (opcional, si está libre) */
+  desequipar(hueco, destino) {
     const it = this.j.equipo[hueco];
     if (!it) return false;
     if (this.huecosLibres() <= 0) { Notificaciones.mostrar('No tienes hueco en el inventario', 'aviso'); return false; }
     this.j.equipo[hueco] = null;
+    it.hueco = Number.isInteger(destino) && !this.j.inventario.some(x => x.hueco === destino) ? destino : null;
     this.j.inventario.push(it);
+    this.asignarHuecos();
     Stats.ajustar(this.j);
     Audio.sonido('equipar');
     HUD.actualizar();
@@ -167,6 +172,31 @@ const Inventario = {
         Items.indiceRareza(b.rareza) - Items.indiceRareza(a.rareza) ||
         (bb.nivel || 0) - (ba.nivel || 0) || ba.nombre.localeCompare(bb.nombre);
     });
+    this.j.inventario.forEach((it, i) => { it.hueco = i; });
+  },
+
+  /* ---------------------- Casillas de la mochila ----------------------
+     Cada objeto guarda su casilla (it.hueco) para poder colocarlo donde
+     quieras arrastrándolo. Los que no tienen casilla van a la primera libre. */
+  asignarHuecos() {
+    const usados = new Set();
+    for (const it of this.j.inventario) {
+      if (Number.isInteger(it.hueco) && it.hueco >= 0 && it.hueco < this.j.capacidad && !usados.has(it.hueco)) usados.add(it.hueco);
+      else it.hueco = null;
+    }
+    let libre = 0;
+    for (const it of this.j.inventario) if (it.hueco == null) { while (usados.has(libre)) libre++; it.hueco = libre; usados.add(libre); }
+  },
+
+  /** Mueve un objeto a otra casilla (si está ocupada, se intercambian) */
+  moverA(uid, destino) {
+    const it = this.buscar(uid);
+    if (!it || !Number.isInteger(destino) || destino < 0 || destino >= this.j.capacidad) return false;
+    const otro = this.j.inventario.find(x => x !== it && x.hueco === destino);
+    if (otro) otro.hueco = it.hueco;
+    it.hueco = destino;
+    Audio.sonido('click');
+    return true;
   },
 
   ampliar() {

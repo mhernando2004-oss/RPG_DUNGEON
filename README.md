@@ -1,4 +1,6 @@
-# La Torre de los Cien Pisos · v1.1.0
+# Valdoria: Ceniza y Alba · v1.2.0
+
+*(antes «La Torre de los Cien Pisos»: la Torre es ahora solo el prólogo del juego)*
 
 RPG de acción en HTML, CSS y JavaScript (Canvas 2D), sin librerías ni imágenes:
 todo el pixel art, los iconos, la música y los sonidos se generan con código.
@@ -29,6 +31,11 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.2.0 · Nuevo nombre y más:** el juego pasa a llamarse **Valdoria: Ceniza y Alba**. Pantalla de carga
+  nueva (amanecer sobre Valdoria: hoguera en un acantilado, el mar, Villa Aurora y la Torre a lo lejos, con
+  brasas, pájaros y rayos de sol animados). En el inventario los objetos se **arrastran**: a otra casilla (se
+  intercambian si está ocupada), a un hueco del equipo para ponértelos, del equipo a la mochila para quitártelos,
+  o fuera de la ventana para tirarlos (pide confirmación). Cada objeto recuerda su casilla.
 - **v1.1.0 · Diario, mapas y triportales estilo Lost Ark:**
   - **Diario de misiones (J):** pestañas En curso / Guía / Completadas, buscador, grupos plegables con contador
     (Prólogo, encargos, tablón, diarias) y ficha con descripción, objetivos con barra, recompensas con iconos y

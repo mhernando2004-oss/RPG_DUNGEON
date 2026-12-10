@@ -152,13 +152,18 @@ const InventarioUI = {
   htmlMochila() {
     const j = Juego.datos.jugador;
     const sel = this.objetoSeleccionado();
-    const items = this.filtrar(j.inventario);
-    let rejilla = items.map(it => UI.slot(it, { seleccionado: sel && sel.uid === it.uid, mejora: this.esMejora(it, j), nuevo: it.nuevo })).join('');
+    Inventario.asignarHuecos();
+    const casilla = (it) => UI.slot(it, { seleccionado: sel && sel.uid === it.uid, mejora: this.esMejora(it, j), nuevo: it.nuevo, attrs: `data-hueco="${it.hueco}"` });
+    let rejilla;
     if (this.filtro === 'todo' && this.filtroRareza === 'todas') {
-      rejilla += '<div class="slot vacio"></div>'.repeat(Math.max(0, j.capacidad - j.inventario.length));
+      // Vista completa: cada objeto en su casilla (se pueden mover arrastrando)
+      const porHueco = new Map(j.inventario.map(it => [it.hueco, it]));
+      const total = Math.max(j.capacidad, ...j.inventario.map(it => it.hueco + 1));
+      rejilla = '';
+      for (let i = 0; i < total; i++) rejilla += porHueco.has(i) ? casilla(porHueco.get(i)) : `<div class="slot vacio" data-hueco="${i}"></div>`;
       const bloqueados = Math.min(5, CAPACIDAD_MAXIMA - j.capacidad);
       if (bloqueados > 0) rejilla += `<div class="slot vacio bloqueado" data-accion="ampliar" title="Ampliar +5 huecos · ${PRECIO_AMPLIAR(j.capacidad)} oro">🔒</div>`.repeat(bloqueados);
-    }
+    } else rejilla = this.filtrar(j.inventario).sort((a, b) => a.hueco - b.hueco).map(casilla).join('');
     return `
       <div class="la-inv-filtros">
         ${FILTROS_INVENTARIO.map(f => `<button class="${f.id === this.filtro ? 'activo' : ''}" data-accion="filtro" data-valor="${f.id}" title="${f.nombre}"><img src="${this.icono(f)}" alt=""></button>`).join('')}
@@ -214,15 +219,16 @@ const InventarioUI = {
       this.seleccion = null; Ventana.refrescar();
     };
     cuerpo.querySelectorAll('.la-inv-rejilla .slot[data-uid]').forEach(el => {
-      el.onclick = (e) => { e.stopPropagation(); this.seleccionar(el.dataset.uid, 'mochila'); };
+      el.onclick = (e) => { e.stopPropagation(); if (!this._trasArrastre) this.seleccionar(el.dataset.uid, 'mochila'); };
       el.ondblclick = () => accionRapida(Inventario.buscar(el.dataset.uid), 'mochila');
       el.oncontextmenu = (e) => { e.preventDefault(); accionRapida(Inventario.buscar(el.dataset.uid), 'mochila'); };
     });
     cuerpo.querySelectorAll('[data-equipo]').forEach(el => {
       const it = () => j.equipo[el.dataset.equipo];
-      el.onclick = (e) => { e.stopPropagation(); if (it()) this.seleccionar(it().uid, 'equipo'); };
+      el.onclick = (e) => { e.stopPropagation(); if (it() && !this._trasArrastre) this.seleccionar(it().uid, 'equipo'); };
       el.oncontextmenu = (e) => { e.preventDefault(); accionRapida(it(), 'equipo'); };
     });
+    this.conectarArrastre(cuerpo);
     // Arrastrar sobre el personaje para girarlo
     const lienzo = cuerpo.querySelector('#inv-vista');
     if (lienzo) {
@@ -262,6 +268,79 @@ const InventarioUI = {
       tirar: () => this.tirar(sel),
       bloquear: () => { Inventario.alternarBloqueo(sel.uid); this.seleccion = null; Ventana.refrescar(); }
     });
+  },
+
+  /* ---------- Arrastrar y soltar ----------
+     · Mochila → otra casilla: lo mueve (si está ocupada, se intercambian).
+     · Mochila → hueco del equipo: se lo pone.
+     · Equipo → casilla de la mochila: se lo quita y lo deja ahí.
+     · Mochila → fuera de las ventanas: lo tira (pide confirmación). */
+  conectarArrastre(cuerpo) {
+    const raiz = cuerpo.querySelector('.la-ventanas');
+    raiz.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      const el = e.target.closest('.slot[data-uid]');
+      if (!el) return;
+      const origen = el.hasAttribute('data-equipo') ? 'equipo' : el.closest('.la-inv-rejilla') ? 'mochila' : null;
+      if (!origen) return;
+      const x0 = e.clientX, y0 = e.clientY;
+      let fantasma = null, destino = null;
+      const mover = (ev) => {
+        if (!fantasma) {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+          fantasma = document.createElement('img');
+          fantasma.className = 'inv-fantasma';
+          fantasma.src = el.querySelector('img').src;
+          document.body.appendChild(fantasma);
+          el.classList.add('arrastrado');
+          document.body.classList.add('arrastrando-objeto');
+          document.getElementById('tooltip').classList.add('oculto');
+        }
+        fantasma.style.left = ev.clientX + 'px'; fantasma.style.top = ev.clientY + 'px';
+        const bajo = document.elementFromPoint(ev.clientX, ev.clientY);
+        const d = bajo && bajo.closest('[data-hueco], [data-equipo]');
+        if (d !== destino) { if (destino) destino.classList.remove('destino'); destino = d; if (destino && destino !== el) destino.classList.add('destino'); }
+        const fuera = !(bajo && bajo.closest('.la-ventana'));
+        fantasma.classList.toggle('tirar', fuera && origen === 'mochila');
+      };
+      const soltar = (ev) => {
+        window.removeEventListener('pointermove', mover);
+        window.removeEventListener('pointerup', soltar);
+        if (!fantasma) return;     // ha sido un clic normal
+        fantasma.remove();
+        el.classList.remove('arrastrado');
+        document.body.classList.remove('arrastrando-objeto');
+        if (destino) destino.classList.remove('destino');
+        this._trasArrastre = true; setTimeout(() => { this._trasArrastre = false; }, 0);
+        this.soltarEn(el.dataset.uid, origen, document.elementFromPoint(ev.clientX, ev.clientY));
+      };
+      window.addEventListener('pointermove', mover);
+      window.addEventListener('pointerup', soltar);
+    };
+  },
+
+  soltarEn(uid, origen, bajo) {
+    const j = Juego.datos.jugador;
+    const it = origen === 'equipo' ? Object.values(j.equipo).find(e => e && e.uid === uid) : Inventario.buscar(uid);
+    if (!it) return;
+    const eq = bajo && bajo.closest('[data-equipo]');
+    const casilla = bajo && bajo.closest('[data-hueco]');
+    const hueco = casilla ? Number(casilla.dataset.hueco) : null;
+    const dentro = bajo && bajo.closest('.la-ventana');
+    if (origen === 'mochila') {
+      if (eq) {
+        if (Items.esEquipo(it) && Items.base(it).tipo === eq.dataset.equipo) Inventario.equipar(uid);
+        else { Notificaciones.mostrar('Ese objeto no va en ese hueco', 'aviso'); Audio.sonido('error'); }
+      } else if (casilla && hueco !== it.hueco) Inventario.moverA(uid, hueco);
+      else if (!dentro) { this.tirar(it); return; }
+    } else if (casilla) {
+      const otro = j.inventario.find(x => x.hueco === hueco);
+      if (!otro) Inventario.desequipar(Items.base(it).tipo, hueco);
+      else if (Items.esEquipo(otro) && Items.base(otro).tipo === Items.base(it).tipo) Inventario.equipar(otro.uid);   // intercambio
+      else { Notificaciones.mostrar('Esa casilla está ocupada', 'aviso'); Audio.sonido('error'); }
+    }
+    this.seleccion = null;
+    Ventana.refrescar();
   },
 
   /** Personaje sobre un círculo de runas (vista del perfil) */

@@ -1,7 +1,7 @@
 {
   "name": "torre-cien-pisos-servidor",
   "version": "0.1.0",
-  "description": "Servidor multijugador de La Torre de los Cien Pisos (Node.js + Socket.IO). Sirve también el juego.",
+  "description": "Servidor multijugador de Valdoria: Ceniza y Alba (Node.js + Socket.IO). Sirve también el juego.",
   "main": "servidor.js",
   "scripts": {
     "start": "node servidor.js"

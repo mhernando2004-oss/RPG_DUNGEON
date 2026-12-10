@@ -1,6 +1,6 @@
 /* =====================================================================
    PANTALLA DE CARGA
-   Ilustración pixel art de la Torre (dibujada por código, animada),
+   Ilustración pixel art «Ceniza y Alba» (dibujada por código, animada),
    título, barra de progreso con "Cargando..." y la versión en la
    esquina. Mientras se ve, se preparan de verdad los recursos del juego
    (fuentes, iconos, sprites y mapas) paso a paso.
@@ -10,11 +10,12 @@ const PantallaCarga = {
   ANCHO: 384, ALTO: 216,           // resolución de la ilustración (se escala sin suavizado)
   progreso: 0, mostrado: 0,
   t: 0, activo: false,
-  copos: [], estrellas: [],
+  estrellas: [], brasas: [], pajaros: [],
   fondo: null,                     // capa estática prerenderizada
 
   CONSEJOS: [
     'Los 20 pisos de la Torre son el TUTORIAL. Al final, una hoguera abre el mapa del mundo.',
+    'En el inventario puedes arrastrar los objetos: a otra casilla, a tu equipo para ponértelos o fuera para tirarlos.',
     'Cuando un monstruo brilla en rojo, va a atacar: esquiva con Shift en el último momento.',
     'Mantén pulsado el botón de ataque para encadenar golpes sin parar.',
     'Las habilidades se aprenden con Kael, el entrenador del Claro.',
@@ -81,241 +82,296 @@ const PantallaCarga = {
     this.activo = false;
   },
 
-  /* ------------------------------ Ilustración ------------------------------ */
+  /* ------------------------------ Ilustración ------------------------------
+     «Ceniza y Alba»: amanece sobre Valdoria. Desde un acantilado, junto a
+     una hoguera, un aventurero mira el sol que sale sobre el mar; al fondo
+     las montañas, la lejana Torre y las luces de Villa Aurora. Las capas
+     quietas se pintan una vez; el sol, las nubes, el mar, el fuego, las
+     brasas, los pájaros y la capa se animan. */
   crearCielo() {
-    const rnd = Util.crearAleatorio ? Util.crearAleatorio(7) : Math.random;
-    for (let i = 0; i < 90; i++) this.estrellas.push({ x: rnd() * this.ANCHO, y: rnd() * 110, f: rnd() * 6, b: rnd() < 0.15 });
-    for (let i = 0; i < 120; i++) this.copos.push(this.nuevoCopo(true));
+    const rnd = this.semilla(7);
+    for (let i = 0; i < 40; i++) this.estrellas.push({ x: rnd() * this.ANCHO, y: rnd() * 46, f: rnd() * 6 });
+    this.brasas = [];
+    for (let i = 0; i < 70; i++) this.brasas.push(this.nuevaBrasa(true));
+    this.pajaros = [];
+    for (let i = 0; i < 6; i++) this.pajaros.push({ x: rnd() * this.ANCHO, y: 30 + rnd() * 40, v: 6 + rnd() * 6, f: rnd() * 6, e: rnd() < 0.5 ? 1 : 2 });
     this.fondo = this.prerenderizarFondo();
+    this.medio = this.prerenderizarMedio();
+    this.frente = this.prerenderizarFrente();
   },
 
-  nuevoCopo(inicial) {
-    return { x: Math.random() * (this.ANCHO + 40) - 20, y: inicial ? Math.random() * this.ALTO : -4,
-      v: 8 + Math.random() * 16, d: Math.random() < 0.25 ? 2 : 1, f: Math.random() * 6 };
+  FUEGO: { x: 122, y: 156 },
+  SOL: { x: 262, y: 118 },
+  HORIZONTE: 126,
+
+  nuevaBrasa(inicial) {
+    const f = this.FUEGO;
+    // la mitad salen de la hoguera; el resto es ceniza que flota por toda la escena
+    const deHoguera = Math.random() < 0.55;
+    return {
+      x: deHoguera ? f.x + (Math.random() - 0.5) * 8 : Math.random() * this.ANCHO,
+      y: deHoguera ? f.y - 4 - (inicial ? Math.random() * 120 : 0) : (inicial ? Math.random() * this.ALTO : this.ALTO + 4),
+      vx: 4 + Math.random() * 10, vy: -(10 + Math.random() * 18), vida: 0, max: 3 + Math.random() * 4,
+      f: Math.random() * 6, brasa: deHoguera || Math.random() < 0.3
+    };
   },
 
-  /** Cielo, luna, montañas y bosque lejano (no cambian: se dibujan una vez) */
+  /** Cielo del alba, sol con halo, montañas lejanas y la Torre en el horizonte */
   prerenderizarFondo() {
-    const W = this.ANCHO, H = this.ALTO;
+    const W = this.ANCHO, H = this.ALTO, HZ = this.HORIZONTE;
     const { canvas, ctx } = Util.crearCanvas(W, H);
-    // Cielo por bandas (degradado "pixel")
-    const bandas = ['#070a1c', '#0a0f26', '#0e1430', '#131a3b', '#1a1f47', '#241f52', '#30245a', '#3e2a5f', '#4e3263', '#5f3a66', '#6e4468'];
-    const alto = 150 / bandas.length;
+    const bandas = ['#120d2a', '#1a1236', '#241640', '#311a4a', '#43204f', '#582754', '#702f55', '#8a3a52', '#a6484c', '#c05a45', '#d6703f', '#e48a42', '#eea54c', '#f4bd5a', '#f8d071'];
+    const alto = HZ / bandas.length;
     bandas.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, Math.floor(i * alto), W, Math.ceil(alto) + 1); });
-    // Tramado entre bandas para suavizar
     for (let i = 1; i < bandas.length; i++) {
       ctx.fillStyle = bandas[i];
       const y = Math.floor(i * alto) - 2;
       for (let x = (i % 2); x < W; x += 2) ctx.fillRect(x, y + (x % 4 === 0 ? 0 : 1), 1, 1);
     }
-    ctx.fillStyle = '#6e4468'; ctx.fillRect(0, 150, W, H - 150);
-    // Luna con halo
-    const lx = 74, ly = 44;
-    for (const [r, a] of [[30, 0.05], [22, 0.08], [17, 0.12]]) { ctx.fillStyle = `rgba(255,240,210,${a})`; this.circulo(ctx, lx, ly, r); }
-    ctx.fillStyle = '#f4efd8'; this.circulo(ctx, lx, ly, 12);
-    ctx.fillStyle = '#d9d2b8'; this.circulo(ctx, lx + 4, ly + 3, 3); this.circulo(ctx, lx - 5, ly - 3, 2); this.circulo(ctx, lx + 1, ly - 6, 1.5);
-    ctx.fillStyle = '#fffbea'; ctx.fillRect(lx - 7, ly - 6, 2, 2);
-    // Montañas lejanas (dos capas) con nieve
-    this.montanas(ctx, 128, 26, '#2a2450', '#8a86b8', 11);
-    this.montanas(ctx, 144, 20, '#1f1a3e', '#6f6a9e', 23);
-    // Bosque lejano
-    this.bosque(ctx, 160, 9, '#16233a', '#7f93b8', 31, 7);
+    // Resplandor del sol en el cielo
+    const S = this.SOL;
+    for (const [r, a] of [[120, 0.08], [80, 0.1], [52, 0.14], [34, 0.2]]) { ctx.fillStyle = `rgba(255,214,140,${a})`; this.circulo(ctx, S.x, S.y, r); }
+    // Sol (medio asomado sobre el mar)
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, HZ); ctx.clip();
+    ctx.fillStyle = '#ffd27a'; this.circulo(ctx, S.x, S.y, 17);
+    ctx.fillStyle = '#ffeab0'; this.circulo(ctx, S.x, S.y, 14);
+    ctx.fillStyle = '#fff8e0'; this.circulo(ctx, S.x - 2, S.y - 2, 9);
+    ctx.restore();
+    // Montañas lejanas (lado izquierdo) con borde iluminado por el sol
+    this.montanasAlba(ctx, 0, 212, 112, 30, '#5a2f5e', '#e0906a', 11);
+    this.montanasAlba(ctx, 0, 186, 124, 22, '#432350', '#c8704e', 23);
+    // La Torre de los Cien Pisos, diminuta en la lejanía
+    const tx = 54, tb = 96;
+    for (let y = 0; y < 44; y++) {
+      const w = Math.max(3, Math.round(9 - y / 7));
+      ctx.fillStyle = '#2e1a3c'; ctx.fillRect(tx - (w >> 1), tb - y, w, 1);
+      ctx.fillStyle = '#c8704e'; ctx.fillRect(tx - (w >> 1) + w - 1, tb - y, 1, 1);    // borde iluminado
+      if (y % 9 === 4) { ctx.fillStyle = '#24132e'; ctx.fillRect(tx - (w >> 1) - 1, tb - y, w + 2, 1); }   // cornisas
+    }
+    ctx.fillStyle = '#ffcf7a'; ctx.fillRect(tx, tb - 30, 1, 1); ctx.fillRect(tx, tb - 16, 1, 1);
+    ctx.fillStyle = '#2e1a3c'; ctx.fillRect(tx - 2, tb - 46, 5, 2);
+    ctx.fillStyle = '#b48cff'; ctx.fillRect(tx, tb - 50, 1, 3); ctx.fillStyle = 'rgba(180,140,255,0.35)'; this.circulo(ctx, tx + 0.5, tb - 49, 3);
+    // Mar con degradado hacia la costa (las montañas quedan en la otra orilla)
+    const mar = ['#e09a5a', '#c47a52', '#a0604e', '#7a4a4c', '#5a3848', '#432c42', '#33223a'];
+    mar.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, HZ + i * 7, W, 7); });
+    ctx.fillStyle = '#fff0c0'; ctx.fillRect(0, HZ, W, 1);
     return canvas;
   },
 
-  montanas(ctx, base, altura, color, nieve, semilla) {
-    const W = this.ANCHO;
-    let y = base - altura * 0.5, dir = 1;
+  montanasAlba(ctx, x0, x1, base, altura, color, luz, semilla) {
     const rnd = this.semilla(semilla);
-    const picos = [];
-    for (let x = 0; x <= W; x++) {
-      y += dir * (0.4 + rnd() * 0.9);
-      if (y < base - altura || rnd() < 0.03) dir = 1;
-      if (y > base - 4 || rnd() < 0.03) dir = -1;
-      picos.push(y);
-      ctx.fillStyle = color; ctx.fillRect(x, Math.round(y), 1, this.ALTO - Math.round(y));
-    }
-    // Nieve en las cumbres
-    ctx.fillStyle = nieve;
-    picos.forEach((py, x) => { if (py < base - altura * 0.6) ctx.fillRect(x, Math.round(py), 1, 2 + (x % 3 === 0 ? 1 : 0)); });
-  },
-
-  bosque(ctx, base, alto, color, nieve, semilla, paso) {
-    const rnd = this.semilla(semilla);
-    for (let x = -4; x < this.ANCHO + 4; x += paso * (0.6 + rnd() * 0.6)) {
-      const h = alto * (0.7 + rnd() * 0.6);
-      this.pino(ctx, Math.round(x), base, h, color, nieve);
-    }
-    ctx.fillStyle = color; ctx.fillRect(0, base, this.ANCHO, this.ALTO - base);
-  },
-
-  pino(ctx, x, base, h, color, nieve) {
-    const w = Math.max(3, Math.round(h * 0.55));
-    for (let i = 0; i < h; i++) {
-      const anchoFila = Math.max(1, Math.round((i / h) * w));
-      ctx.fillStyle = color;
-      ctx.fillRect(x - (anchoFila >> 1), base - h + i, anchoFila, 1);
-      // Escarcha en la parte de arriba de cada "piso" del árbol
-      if (nieve && i % 4 === 1) { ctx.fillStyle = nieve; ctx.fillRect(x - (anchoFila >> 1), base - h + i, Math.max(1, anchoFila - 1), 1); }
+    let y = base - altura * 0.4, dir = -1, prev = y;
+    for (let x = x0; x <= x1; x++) {
+      y += dir * (0.3 + rnd() * 0.9);
+      if (y < base - altura || rnd() < 0.04) dir = 1;
+      if (y > base - 3 || rnd() < 0.04) dir = -1;
+      // las montañas bajan hacia el mar al final
+      const caida = x > x1 - 60 ? Math.pow((x - (x1 - 60)) / 60, 2) * 50 : 0;
+      const yy = Math.round(Math.min(this.ALTO, y + caida));
+      ctx.fillStyle = color; ctx.fillRect(x, yy, 1, this.ALTO - yy);
+      // las laderas que miran al sol (derecha) se iluminan
+      if (yy > prev) { ctx.fillStyle = luz; ctx.fillRect(x, yy, 1, 2); }
+      else if (yy < base - altura * 0.7) { ctx.fillStyle = '#f2d6c0'; ctx.fillRect(x, yy, 1, 1); }
+      prev = yy;
     }
   },
 
-  semilla(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; },
-  circulo(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); },
+  /** Colinas, la costa y Villa Aurora con sus luces */
+  prerenderizarMedio() {
+    const W = this.ANCHO, H = this.ALTO;
+    const { canvas, ctx } = Util.crearCanvas(W, H);
+    // Colinas
+    const colina = (base, amp, frec, fase, color, borde) => {
+      for (let x = 0; x < W; x++) {
+        const y = Math.round(base + Math.sin(x * frec + fase) * amp + Math.sin(x * frec * 2.7 + fase) * amp * 0.3);
+        ctx.fillStyle = color; ctx.fillRect(x, y, 1, H - y);
+        ctx.fillStyle = borde; ctx.fillRect(x, y, 1, 1);
+      }
+    };
+    colina(148, 4, 0.03, 1.2, '#3a2442', '#b4604c');
+    colina(158, 5, 0.022, 3.1, '#2a1a34', '#8a4a44');
+    // Villa Aurora sobre la colina (derecha)
+    const casa = (x, y, w, h, techo) => {
+      ctx.fillStyle = '#1d1226'; ctx.fillRect(x, y - h, w, h);
+      ctx.fillStyle = techo; for (let i = 0; i < Math.ceil(w / 2) + 1; i++) ctx.fillRect(x - 1 + i, y - h - i, w + 2 - i * 2, 1);
+      ctx.fillStyle = '#ffcf7a'; ctx.fillRect(x + 2, y - h + 3, 1, 2); if (w > 7) ctx.fillRect(x + w - 3, y - h + 3, 1, 2);
+    };
+    for (const [x, y, w, h] of [[286, 150, 8, 6], [297, 148, 10, 7], [310, 150, 7, 5], [342, 149, 9, 6], [354, 151, 7, 5]]) casa(x, y, w, h, '#3a1e30');
+    // templo con cúpula
+    ctx.fillStyle = '#1d1226'; ctx.fillRect(320, 138, 16, 12); ctx.fillRect(323, 133, 10, 5);
+    ctx.fillStyle = '#2a1830'; this.circulo(ctx, 328, 133, 5);
+    ctx.fillStyle = '#e8b070'; ctx.fillRect(327, 125, 2, 4); ctx.fillRect(326, 126, 4, 1);
+    ctx.fillStyle = '#ffcf7a'; ctx.fillRect(325, 142, 2, 3); ctx.fillRect(330, 142, 2, 3);
+    // árboles sueltos en las colinas
+    for (const [x, b] of [[260, 152], [272, 150], [372, 152], [236, 156]]) {
+      ctx.fillStyle = '#1a1024'; this.circulo(ctx, x, b - 5, 4); ctx.fillRect(x, b - 2, 1, 3);
+      ctx.fillStyle = '#7a3e3c'; ctx.fillRect(x + 2, b - 8, 2, 1);
+    }
+    return canvas;
+  },
+
+  /** Acantilado, hoguera, el aventurero y la hierba del primer plano */
+  prerenderizarFrente() {
+    const W = this.ANCHO, H = this.ALTO;
+    const { canvas, ctx } = Util.crearCanvas(W, H);
+    // Acantilado (izquierda) con borde iluminado
+    const perfil = (x) => x < 186 ? 152 + Math.round(Math.sin(x * 0.05) * 3 + Math.sin(x * 0.17) * 1.5) : 152 + (x - 186) * 1.6;
+    for (let x = 0; x < W; x++) {
+      const y = Math.round(perfil(x));
+      if (y >= H) continue;
+      ctx.fillStyle = '#140c18'; ctx.fillRect(x, y, 1, H - y);
+      ctx.fillStyle = x < 186 ? '#5a2e36' : '#3a1e2a'; ctx.fillRect(x, y, 1, 2);
+      if (x % 3 === 0 && x < 186) { ctx.fillStyle = '#24162a'; ctx.fillRect(x, y - 1 - (x % 7 === 0 ? 2 : 0), 1, 2 + (x % 7 === 0 ? 2 : 0)); }
+    }
+    // grietas y piedras
+    ctx.fillStyle = '#21142a';
+    for (const [x, y, w] of [[20, 170, 18], [60, 180, 26], [140, 176, 20], [100, 190, 14], [170, 166, 10], [40, 200, 30], [120, 204, 22]]) ctx.fillRect(x, y, w, 1);
+    // Piedras de la hoguera y troncos
+    const F = this.FUEGO;
+    ctx.fillStyle = '#0c0810'; ctx.fillRect(F.x - 10, F.y - 2, 21, 5);
+    for (let a = 0; a < 7; a++) { const x = F.x - 9 + a * 3; ctx.fillStyle = a % 2 ? '#3a2a34' : '#4a3640'; ctx.fillRect(x, F.y - 2 + (a % 2), 3, 3); }
+    ctx.fillStyle = '#2a1608'; ctx.fillRect(F.x - 6, F.y - 4, 12, 2); ctx.fillRect(F.x - 3, F.y - 6, 7, 2);
+    // Espada clavada y estandarte
+    ctx.fillStyle = '#0c0810'; ctx.fillRect(150, 126, 3, 28);
+    ctx.fillStyle = '#c9ccd6'; ctx.fillRect(151, 130, 1, 22);
+    ctx.fillStyle = '#e8b050'; ctx.fillRect(147, 132, 9, 2); ctx.fillRect(150, 125, 3, 4);
+    // Aventurero de pie mirando al sol (siluesta con borde de luz)
+    const ax = 92, ay = 153;
+    ctx.fillStyle = '#0e0912';
+    ctx.fillRect(ax - 3, ay - 22, 7, 8);   // cabeza
+    ctx.fillRect(ax - 4, ay - 15, 9, 10);  // torso
+    ctx.fillRect(ax - 3, ay - 5, 3, 6); ctx.fillRect(ax + 1, ay - 5, 3, 6);  // piernas
+    ctx.fillRect(ax + 5, ay - 14, 2, 8);  // brazo
+    ctx.fillStyle = '#ff9a5a';           // luz del sol en el lado derecho
+    ctx.fillRect(ax + 3, ay - 21, 1, 6); ctx.fillRect(ax + 4, ay - 14, 1, 9); ctx.fillRect(ax + 6, ay - 13, 1, 6); ctx.fillRect(ax + 3, ay - 4, 1, 4);
+    ctx.fillStyle = '#c9592f'; ctx.fillRect(ax - 3, ay - 23, 6, 3);  // pelo
+    ctx.fillStyle = '#ffb07a'; ctx.fillRect(ax + 1, ay - 23, 2, 1);
+    // Hierba alta en primer plano
+    for (let x = 0; x < 200; x += 2) {
+      const h = 3 + ((x * 37) % 7);
+      const y = Math.round(perfil(x));
+      ctx.fillStyle = '#1e1224'; ctx.fillRect(x, y - h, 1, h);
+      if (x % 6 === 0) { ctx.fillStyle = '#7a3e3c'; ctx.fillRect(x, y - h, 1, 1); }
+    }
+    return canvas;
+  },
 
   dibujar(dt) {
     const ctx = this.ctx, W = this.ANCHO, H = this.ALTO, t = this.t;
     ctx.drawImage(this.fondo, 0, 0);
-    // Estrellas que titilan
+    // Últimas estrellas del alba
     for (const e of this.estrellas) {
-      const a = 0.35 + Math.sin(t * 2 + e.f) * 0.35 + 0.3;
-      ctx.fillStyle = `rgba(255,250,230,${a})`;
+      const a = Math.max(0, 0.25 + Math.sin(t * 2 + e.f) * 0.3) * (1 - e.y / 60);
+      ctx.fillStyle = `rgba(255,240,230,${a})`;
       ctx.fillRect(Math.round(e.x), Math.round(e.y), 1, 1);
-      if (e.b && a > 0.8) { ctx.fillRect(Math.round(e.x) - 1, Math.round(e.y), 3, 1); ctx.fillRect(Math.round(e.x), Math.round(e.y) - 1, 1, 3); }
     }
-    this.dibujarTorre(ctx, t);
-    // Nubes que cruzan la torre a media altura
+    // Rayos de sol que giran despacio
+    const S = this.SOL;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const a = -Math.PI + (i / 8) * Math.PI + Math.sin(t * 0.25 + i) * 0.04;
+      const g = ctx.createLinearGradient(S.x, S.y, S.x + Math.cos(a) * 180, S.y + Math.sin(a) * 180);
+      g.addColorStop(0, 'rgba(255,220,150,0.16)'); g.addColorStop(1, 'rgba(255,220,150,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(S.x, S.y);
+      ctx.lineTo(S.x + Math.cos(a - 0.05) * 180, S.y + Math.sin(a - 0.05) * 180);
+      ctx.lineTo(S.x + Math.cos(a + 0.05) * 180, S.y + Math.sin(a + 0.05) * 180);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
     this.nubes(ctx, t);
-    // Bosque cercano y suelo nevado
-    this.dibujarPrimerPlano(ctx, t);
-    // Nieve
-    ctx.fillStyle = '#ffffff';
-    for (const c of this.copos) {
-      c.y += c.v * dt; c.x += Math.sin(t * 1.3 + c.f) * 6 * dt - 4 * dt;
-      if (c.y > H) Object.assign(c, this.nuevoCopo(false));
-      ctx.globalAlpha = c.d === 2 ? 0.95 : 0.6;
-      ctx.fillRect(Math.round(c.x), Math.round(c.y), c.d, c.d);
+    // Reflejo del sol en el mar
+    for (let i = 0; i < 26; i++) {
+      const y = this.HORIZONTE + 2 + i * 1.6;
+      const ancho = 3 + Math.round((26 - i) * 0.8 * (0.6 + Math.sin(t * 2.4 + i * 1.7) * 0.4));
+      ctx.fillStyle = `rgba(255,232,170,${0.75 - i * 0.025})`;
+      ctx.fillRect(Math.round(S.x - ancho / 2 + Math.sin(t * 1.3 + i) * 2), Math.round(y), ancho, 1);
     }
-    ctx.globalAlpha = 1;
+    for (let i = 0; i < 14; i++) {
+      const x = (i * 53 + t * 6) % (W - 130) + 130, y = this.HORIZONTE + 6 + ((i * 17) % 40);
+      if (Math.sin(t * 3 + i) > 0.4) { ctx.fillStyle = 'rgba(255,220,170,0.5)'; ctx.fillRect(Math.round(x), y, 3, 1); }
+    }
+    // Pájaros
+    ctx.fillStyle = '#2a1430';
+    for (const p of this.pajaros) {
+      p.x += p.v * dt; if (p.x > W + 10) { p.x = -10; p.y = 26 + Math.random() * 44; }
+      const ala = Math.sin(t * 8 + p.f) > 0 ? 1 : 0, x = Math.round(p.x), y = Math.round(p.y + Math.sin(t + p.f) * 2);
+      ctx.fillRect(x - 2, y - ala, 2, 1); ctx.fillRect(x + 1, y - ala, 2, 1); ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.drawImage(this.medio, 0, 0);
+    // Humo de Villa Aurora
+    for (let i = 0; i < 3; i++) {
+      const fase = (t * 0.5 + i * 0.33) % 1;
+      ctx.fillStyle = `rgba(230,200,190,${0.35 * (1 - fase)})`;
+      ctx.fillRect(Math.round(301 + fase * 10), Math.round(138 - fase * 24), 2, 2);
+      ctx.fillRect(Math.round(346 + fase * 10), Math.round(140 - fase * 22), 2, 2);
+    }
+    // Resplandor de la hoguera
+    const F = this.FUEGO;
+    const pulso = 1 + Math.sin(t * 9) * 0.06 + Math.sin(t * 13) * 0.04;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(F.x, F.y - 6, 2, F.x, F.y - 6, 46 * pulso);
+    g.addColorStop(0, 'rgba(255,150,60,0.45)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(F.x - 60, F.y - 60, 120, 90);
+    ctx.restore();
+    ctx.drawImage(this.frente, 0, 0);
+    // Capa del aventurero al viento
+    const ax = 92, ay = 153, ola = Math.sin(t * 5);
+    ctx.fillStyle = '#5a1420';
+    for (let i = 0; i < 12; i++) {
+      const w = 3 + Math.floor(i / 3) + (ola > 0 ? 1 : 0);
+      ctx.fillRect(ax - 4 - w + Math.round(Math.sin(t * 5 + i * 0.4) * 1.2), ay - 15 + i, w, 1);
+    }
+    ctx.fillStyle = '#a8384a'; ctx.fillRect(ax - 5, ay - 15, 1, 6);
+    // Llamas
+    this.llama(ctx, F.x, F.y - 4, 13, t, 0, '#ff6a24', '#ffc24a', '#fff2b0');
+    this.llama(ctx, F.x - 4, F.y - 4, 8, t * 1.2, 2, '#e84a1a', '#ffa83a', '#ffe08a');
+    this.llama(ctx, F.x + 4, F.y - 4, 9, t * 0.9, 4, '#e84a1a', '#ffa83a', '#ffe08a');
+    // Brasas y ceniza
+    for (const b of this.brasas) {
+      b.vida += dt;
+      b.x += (b.vx + Math.sin(t * 2 + b.f) * 6) * dt; b.y += b.vy * dt;
+      if (b.vida > b.max || b.y < -4 || b.x > W + 4) Object.assign(b, this.nuevaBrasa(false));
+      const a = Math.max(0, 1 - b.vida / b.max);
+      ctx.fillStyle = b.brasa ? `rgba(255,${150 + Math.round(a * 80)},80,${a})` : `rgba(220,200,200,${a * 0.5})`;
+      ctx.fillRect(Math.round(b.x), Math.round(b.y), 1, 1);
+    }
     // Viñeta
-    const g = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, W * 0.7);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(3,4,12,0.65)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const v = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.35, W / 2, H * 0.55, W * 0.7);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,4,12,0.6)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   },
 
-  /** La Torre: se estrecha al subir, ventanas encendidas y luz violeta en la cima */
-  dibujarTorre(ctx, t) {
-    const cx = 296, base = 178, cima = 18;
-    const anchoAbajo = 46, anchoArriba = 24;
-    // Resplandor violeta alrededor de la cima
-    const pulso = 0.5 + Math.sin(t * 1.6) * 0.5;
-    const g = ctx.createRadialGradient(cx, cima, 2, cx, cima, 70);
-    g.addColorStop(0, `rgba(185,163,255,${0.45 + pulso * 0.2})`);
-    g.addColorStop(0.4, `rgba(125,92,255,${0.16 + pulso * 0.08})`);
-    g.addColorStop(1, 'rgba(125,92,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(cx - 80, 0, 160, 110);
-    // Haz de luz que sube al cielo
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = `rgba(200,185,255,${(0.08 + pulso * 0.06) * (1 - i / 6)})`;
-      ctx.fillRect(cx - 3 + i * 0, 0, 6 - i, cima);
+  /** Llama pixel (tres capas de color que oscilan) */
+  llama(ctx, x, base, alto, t, fase, c1, c2, c3) {
+    for (let i = 0; i < alto; i++) {
+      const p = i / alto;
+      const w = Math.max(1, Math.round((1 - p) * (alto * 0.45) * (0.8 + Math.sin(t * 11 + i * 0.9 + fase) * 0.2)));
+      const dx = Math.round(Math.sin(t * 7 + i * 0.5 + fase) * p * 2);
+      ctx.fillStyle = c1; ctx.fillRect(x - (w >> 1) + dx, base - i, w, 1);
+      if (w > 2) { ctx.fillStyle = c2; ctx.fillRect(x - (w >> 2) + dx, base - i, Math.max(1, w >> 1), 1); }
+      if (w > 4 && p < 0.5) { ctx.fillStyle = c3; ctx.fillRect(x + dx, base - i, 1, 1); }
     }
-    ctx.fillStyle = `rgba(240,232,255,${0.5 + pulso * 0.4})`; ctx.fillRect(cx - 1, 0, 2, cima);
-
-    for (let y = cima; y <= base; y++) {
-      const p = (y - cima) / (base - cima);
-      const w = Math.round(anchoArriba + (anchoAbajo - anchoArriba) * Math.pow(p, 1.3));
-      const x0 = cx - (w >> 1);
-      // Piedra: lado iluminado por la luna (izquierda) y lado en sombra
-      ctx.fillStyle = '#1b1d2b'; ctx.fillRect(x0 - 1, y, w + 2, 1);
-      ctx.fillStyle = '#4c4a66'; ctx.fillRect(x0, y, w, 1);
-      ctx.fillStyle = '#6a6888'; ctx.fillRect(x0, y, Math.round(w * 0.32), 1);
-      ctx.fillStyle = '#34324a'; ctx.fillRect(x0 + Math.round(w * 0.7), y, w - Math.round(w * 0.7), 1);
-      // Hiladas de ladrillo
-      if (y % 5 === 0) { ctx.fillStyle = 'rgba(20,18,32,0.45)'; ctx.fillRect(x0, y, w, 1); }
-      else if (y % 5 === 2 || y % 5 === 4) {
-        ctx.fillStyle = 'rgba(20,18,32,0.35)';
-        for (let bx = x0 + ((y % 10 < 5) ? 3 : 7); bx < x0 + w; bx += 8) ctx.fillRect(bx, y, 1, 1);
-      }
-      // Cornisas cada cierto tramo (con nieve encima)
-      if ((y - cima) % 26 === 0 && y > cima + 4) {
-        ctx.fillStyle = '#1b1d2b'; ctx.fillRect(x0 - 3, y - 1, w + 6, 4);
-        ctx.fillStyle = '#7d7b9a'; ctx.fillRect(x0 - 2, y, w + 4, 2);
-        ctx.fillStyle = '#eef3f8'; ctx.fillRect(x0 - 2, y - 1, w + 4, 1);
-      }
-    }
-    // Ventanas en espiral: algunas parpadean
-    for (let i = 0; i < 14; i++) {
-      const y = cima + 10 + i * 11;
-      if (y > base - 14) break;
-      const p = (y - cima) / (base - cima);
-      const w = anchoArriba + (anchoAbajo - anchoArriba) * Math.pow(p, 1.3);
-      const off = Math.sin(i * 1.9) * w * 0.28;
-      const x = Math.round(cx + off) - 1;
-      const brillo = 0.65 + Math.sin(t * 3 + i * 2.3) * 0.2 + (i % 4 === 0 ? Math.sin(t * 9 + i) * 0.15 : 0);
-      ctx.fillStyle = '#1b1d2b'; ctx.fillRect(x - 1, y - 1, 4, 6);
-      ctx.fillStyle = `rgba(255,${Math.round(190 + brillo * 40)},110,${brillo})`; ctx.fillRect(x, y, 2, 4);
-      ctx.fillStyle = `rgba(255,200,120,${0.12 * brillo})`; ctx.fillRect(x - 3, y - 2, 8, 8);
-    }
-    // Cristal de la cima
-    ctx.fillStyle = '#1b1d2b'; ctx.fillRect(cx - 4, cima - 9, 8, 10);
-    ctx.fillStyle = '#b9a3ff'; ctx.fillRect(cx - 3, cima - 8, 6, 8);
-    ctx.fillStyle = '#f0e8ff'; ctx.fillRect(cx - 2, cima - 7, 2, 5);
-    // Puerta con su luz
-    ctx.fillStyle = '#1b1d2b'; ctx.fillRect(cx - 7, base - 15, 14, 15);
-    ctx.fillStyle = '#0b0912'; ctx.fillRect(cx - 6, base - 14, 12, 14);
-    ctx.fillStyle = `rgba(125,92,255,${0.35 + pulso * 0.25})`; ctx.fillRect(cx - 5, base - 12, 10, 12);
-    ctx.fillStyle = '#f08a24'; ctx.fillRect(cx - 10, base - 14, 2, 3); ctx.fillRect(cx + 8, base - 14, 2, 3);
-    ctx.fillStyle = '#ffd85a'; ctx.fillRect(cx - 10, base - 15 - (Math.sin(t * 12) > 0 ? 1 : 0), 2, 1); ctx.fillRect(cx + 8, base - 15 - (Math.sin(t * 11) > 0 ? 1 : 0), 2, 1);
   },
 
   nubes(ctx, t) {
-    const filas = [[52, 0.18, 9, '#cbbfe8'], [64, 0.12, -6, '#a99bd0'], [96, 0.1, 5, '#8f7fb8']];
-    for (const [y, a, vel, color] of filas) {
-      const desp = (t * vel) % 140;
-      ctx.fillStyle = Util.rgba(color, a);
-      for (let x = -140; x < this.ANCHO + 140; x += 140) {
+    // nubes alargadas, oscuras por arriba y doradas por debajo (luz del sol que sale)
+    const filas = [[40, 5, '#5a2f55', '#e8906a', 0], [62, -3, '#7a3a52', '#ffb070', 60], [88, 7, '#a04a4c', '#ffd08a', 120], [104, -2, '#c0604a', '#ffe0a0', 30]];
+    for (const [y, vel, cuerpo, borde, off] of filas) {
+      const desp = ((t * vel + off) % 200 + 200) % 200;
+      for (let x = -200; x < this.ANCHO + 200; x += 200) {
         const bx = Math.round(x + desp);
-        ctx.fillRect(bx, y, 90, 3); ctx.fillRect(bx + 14, y - 2, 52, 2); ctx.fillRect(bx + 30, y + 3, 70, 2);
+        // cuerpo redondeado: filas cada vez más anchas hacia abajo, con lóbulos
+        const filas = [[30, 18, -5], [16, 44, -4], [8, 66, -3], [4, 80, -2], [0, 92, -1], [2, 96, 0], [6, 90, 1]];
+        ctx.fillStyle = cuerpo;
+        for (const [dx, w, dy] of filas) ctx.fillRect(bx + dx, y + dy, w, 1);
+        ctx.fillRect(bx + 58, y - 4, 16, 1); ctx.fillRect(bx + 54, y - 3, 26, 1);
+        ctx.fillStyle = borde;
+        ctx.fillRect(bx + 6, y + 2, 88, 1); ctx.fillRect(bx + 14, y + 3, 66, 1); ctx.fillRect(bx + 30, y - 6, 12, 1);
       }
     }
   },
 
-  /** Bosque nevado cercano, el pueblo a los pies de la torre y el aventurero mirando */
-  dibujarPrimerPlano(ctx, t) {
-    if (!this._plano) {
-      const { canvas, ctx: c } = Util.crearCanvas(this.ANCHO, this.ALTO);
-      // Luces del pueblo
-      for (const [x, y] of [[254, 177], [262, 179], [272, 181], [330, 178], [339, 176], [348, 180]]) {
-        c.fillStyle = '#2a2235'; c.fillRect(x - 3, y - 4, 7, 5);
-        c.fillStyle = '#7a3a2a'; c.fillRect(x - 4, y - 6, 9, 2);
-        c.fillStyle = '#eef3f8'; c.fillRect(x - 4, y - 7, 9, 1);
-        c.fillStyle = '#ffcf7a'; c.fillRect(x, y - 3, 1, 2);
-      }
-      this.bosque(c, 186, 16, '#0f1a2c', '#c3d1e0', 5, 9);
-      // Suelo nevado con un camino hacia la torre
-      c.fillStyle = '#c3d1e0'; c.fillRect(0, 186, this.ANCHO, 30);
-      c.fillStyle = '#eef3f8';
-      for (let y = 186; y < this.ALTO; y++) for (let x = 0; x < this.ANCHO; x += 1) if ((x * 7 + y * 13) % 11 < 6) c.fillRect(x, y, 1, 1);
-      c.fillStyle = '#a7b5c9';
-      for (let y = 186; y < this.ALTO; y++) {
-        const p = (y - 186) / 30, w = 6 + p * 40, x = 296 - w / 2 - p * 110;
-        c.fillRect(Math.round(x), y, Math.round(w), 1);
-      }
-      // Pinos grandes en los laterales
-      this.pino(c, 18, 222, 70, '#0a1322', '#dbe5f0');
-      this.pino(c, 44, 222, 52, '#0c1626', '#dbe5f0');
-      this.pino(c, 372, 222, 78, '#0a1322', '#dbe5f0');
-      // Roca y aventurero de espaldas con capa
-      c.fillStyle = '#1b1d2b'; c.fillRect(84, 194, 34, 12); c.fillRect(88, 191, 26, 4);
-      c.fillStyle = '#545668'; c.fillRect(86, 195, 30, 10); c.fillRect(89, 192, 24, 4);
-      c.fillStyle = '#eef3f8'; c.fillRect(89, 191, 24, 2); c.fillRect(86, 194, 6, 1);
-      const ax = 100, ay = 190;
-      c.fillStyle = '#1b1d2b'; c.fillRect(ax - 4, ay - 17, 9, 18);
-      c.fillStyle = '#7a2430'; c.fillRect(ax - 3, ay - 10, 7, 10);           // capa
-      c.fillStyle = '#a8384a'; c.fillRect(ax - 3, ay - 10, 2, 9);
-      c.fillStyle = '#c9592f'; c.fillRect(ax - 3, ay - 16, 7, 6);           // pelo
-      c.fillStyle = '#e07a48'; c.fillRect(ax - 2, ay - 16, 3, 2);
-      c.fillStyle = '#c9ccd6'; c.fillRect(ax + 5, ay - 18, 1, 12);          // espada a la espalda
-      c.fillStyle = '#f2c14e'; c.fillRect(ax + 4, ay - 8, 3, 1);
-      this._plano = canvas;
-    }
-    ctx.drawImage(this._plano, 0, 0);
-    // Humo de las chimeneas del pueblo
-    for (let i = 0; i < 3; i++) {
-      const fase = (t * 0.6 + i * 0.33) % 1;
-      ctx.fillStyle = `rgba(220,220,235,${0.35 * (1 - fase)})`;
-      ctx.fillRect(Math.round(263 + fase * 8), Math.round(170 - fase * 22), 2, 2);
-      ctx.fillRect(Math.round(340 + fase * 8), Math.round(167 - fase * 22), 2, 2);
-    }
-  }
+  semilla(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; },
+  circulo(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
 };

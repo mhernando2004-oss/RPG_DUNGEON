@@ -1,5 +1,5 @@
 /* =====================================================================
-   SERVIDOR MULTIJUGADOR — La Torre de los Cien Pisos
+   SERVIDOR MULTIJUGADOR — Valdoria: Ceniza y Alba
    ---------------------------------------------------------------------
    Node.js + Express + Socket.IO. Hace dos cosas:
      1. Sirve el juego (index.html, css/, js/) en http://localhost:3000
@@ -169,7 +169,7 @@ io.on('connection', (socket) => {
 /* ------------------------------ Arranque ------------------------------ */
 servidor.listen(PUERTO, () => {
   console.log('\n  ╔══════════════════════════════════════════════╗');
-  console.log('  ║   La Torre de los Cien Pisos · servidor      ║');
+  console.log('  ║   Valdoria: Ceniza y Alba · servidor        ║');
   console.log('  ╚══════════════════════════════════════════════╝\n');
   console.log(`  En este ordenador:   http://localhost:${PUERTO}`);
   for (const lista of Object.values(os.networkInterfaces())) {
