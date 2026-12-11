@@ -110,8 +110,9 @@ const PantallaCarga = {
     const cambios = [];
     for (const n of lista) for (const c of n.cambios) cambios.push(c);
     const MAX = 3, vis = cambios.slice(0, MAX), resto = cambios.length - vis.length;
+    const vista = Actualizaciones.versionVista();
     const subtitulo = lista.length > 1
-      ? lista.length + ' versiones nuevas desde la v' + esc(Actualizaciones.versionVista())
+      ? (vista ? lista.length + ' versiones nuevas desde la v' + esc(vista) : 'Lo último que ha cambiado')
       : '«' + esc(lista[0].titulo) + '» · ' + esc(lista[0].fecha);
     caja.innerHTML = `
       <div class="cn-cab">${nuevo ? '<em>¡NUEVO!</em>' : ''}<span>${nuevo ? 'Actualizado a la' : 'Novedades de la'} <b>v${esc(CONFIG.VERSION_JUEGO)}</b></span></div>

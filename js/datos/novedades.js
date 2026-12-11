@@ -13,6 +13,14 @@
    ===================================================================== */
 const NOVEDADES = [
   {
+    version: '1.3.2', fecha: '11 dic 2026', titulo: 'La cima de la Prueba',
+    cambios: [
+      'Arreglado el piso 20: ya no se queda la pantalla en negro y sale el Señor de las Cenizas.',
+      'Al vencerlo se abre la Puerta de la Cumbre: arriba enciendes la última hoguera y vuelves al Claro con Villa Aurora abierta.',
+      'Nuevo botón Novedades en el menú (Esc → Guía) con los cambios de cada versión.'
+    ]
+  },
+  {
     version: '1.3.1', fecha: '11 dic 2026', titulo: 'La Torre, más amable',
     cambios: [
       'Los monstruos de la Torre tienen mucha menos vida: del piso 11 en adelante caen en unos pocos golpes.',

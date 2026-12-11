@@ -116,6 +116,8 @@ const ACCIONES = {
 
   /** Hogueras: descanso y mapa del mundo para viajar */
   abrirMapaMundo() { MapaMundo.abrir(true); },
+  /** Hoguera de la Cumbre de la Torre (tras la puerta del piso 20) */
+  encenderHogueraCumbre(param, contexto) { return Torre.encenderHogueraCumbre(contexto && contexto.objeto); },
   /** Triportal: se activa (si no lo estaba) y abre el mapa para viajar */
   usarTriportal(param, contexto) {
     const id = contexto && contexto.objeto && contexto.objeto.tp;

@@ -547,6 +547,25 @@ const TIPOS_OBJETO = {
     emisores: (o, x, y) => [{ tipo: 'chispa', x: x + 8, y: y - 2, cada: 0.12 }, { tipo: 'humo', x: x + 8, y: y - 12, cada: 0.6 }]
   },
 
+  // Hoguera fría de la Cumbre de la Torre: ceniza y unas brasas que laten (se enciende al usarla)
+  hogueraFria: {
+    margen: [16, 6, 2],
+    dibujar(ctx, o, x, y) {
+      TIPOS_OBJETO.hoguera.dibujar(ctx, o, x, y);
+      r(ctx, x + 4, y + 8, 8, 2, '#5a5560'); r(ctx, x + 5, y + 7, 6, 1, '#77707c');
+    },
+    animar(ctx, o, x, y, t) {
+      for (let i = 0; i < 4; i++) {
+        const a = Math.max(0, 0.35 + Math.sin(t * 2 + i * 1.7) * 0.4);
+        ctx.fillStyle = `rgba(255,${110 + i * 20},50,${a})`;
+        ctx.fillRect(x + 4 + i * 2.5, y + 8 + (i % 2), 1, 1);
+      }
+    },
+    colision: (o, x, y) => [{ x: x + 1, y: y + 4, w: 14, h: 10 }],
+    luces: (o, x, y) => [{ x: x + 8, y: y + 8, radio: 20, intensidad: 0.45, color: '#ff7a3a', parpadeo: true }],
+    emisores: (o, x, y) => [{ tipo: 'humo', x: x + 8, y: y + 2, cada: 1.3 }]
+  },
+
   tronco: {
     margen: [4, 4, 2],
     dibujar(ctx, o, x, y) {

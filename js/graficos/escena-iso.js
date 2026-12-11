@@ -40,6 +40,7 @@ const EscenaIso = {
     const A = mapa.ancho, H = mapa.alto;
     const alturas = new Int16Array(A * H);
     const bloque = (x, y) => {
+      x = Math.floor(x); y = Math.floor(y);   // los objetos pueden estar en medias casillas (p. ej. la hoguera final)
       if (x < 0 || y < 0 || x >= A || y >= H) return this.esBloque(mapa.relleno);
       return this.esBloque(mapa.filas[y][x]);
     };

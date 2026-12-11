@@ -842,7 +842,7 @@ const Accion = {
     Notificaciones.mostrar('Guardián del piso ' + Torre.piso + ' derrotado', 'especial', { etiqueta: 'Victoria' });
     const piso = Torre.piso;
     Correo.enviarPlantilla(piso >= 20 ? 'lore_jefe20' : 'lore_jefe10');
-    if (piso === TORRE.pisosTutorial) Tutorial.completado();
+    // (la Prueba se completa al encender la hoguera de la Cumbre, tras la puerta del piso 20)
     // Últimas palabras del guardián (escena breve)
     if (e.def.despedida) setTimeout(() => {
       if (!Torre.dentro() || Dialogo.abierto) return;

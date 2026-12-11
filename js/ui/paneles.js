@@ -30,18 +30,22 @@ const Paneles = {
     Juego.bloquear('fundido');
     f.classList.add('activo');
     await Util.esperar(380);
-    if (enMedio) await enMedio();
-    await Util.esperar(120);
-    f.classList.remove('activo');
-    await Util.esperar(300);
-    Juego.desbloquear('fundido');
+    try {
+      if (enMedio) await enMedio();
+    } finally {
+      // Pase lo que pase (incluso un error al cargar un mapa) la pantalla vuelve a verse
+      await Util.esperar(120);
+      f.classList.remove('activo');
+      await Util.esperar(300);
+      Juego.desbloquear('fundido');
+    }
   },
 
   mostrarNombreZona(nombre, subtitulo) {
     const el = document.getElementById('nombre-zona');
     document.getElementById('nombre-zona-texto').textContent = nombre;
     const et = document.getElementById('nombre-zona-etiqueta');
-    if (et) et.textContent = Torre.dentro() ? 'La Torre de los Cien Pisos' : (Mundo.mapa && Mundo.mapa.exterior ? 'Valdoria' : 'Interior');
+    if (et) et.textContent = (Torre.dentro() || (Mundo.mapa && Mundo.mapa.id === 'cumbre')) ? 'La Torre de los Cien Pisos' : (Mundo.mapa && Mundo.mapa.exterior ? 'Valdoria' : 'Interior');
     const sub = document.getElementById('nombre-zona-sub');
     sub.textContent = subtitulo || '';
     sub.classList.toggle('oculto', !subtitulo);
@@ -180,6 +184,7 @@ const Paneles = {
       case 'misiones': this.desdeMenu(() => MisionesUI.abrir()); break;
       case 'tutorial': this.desdeMenu(() => { Juego.datos.flags.tutorialVisto = false; Tutorial.bienvenida(); }); break;
       case 'jugadores': this.desdeMenu(() => RedUI.abrir()); break;
+      case 'novedades': this.desdeMenu(() => Actualizaciones.abrirVentana()); break;
       case 'ajustes': case 'controles':
         document.getElementById('mj-ajustes').classList.toggle('oculto');
         break;

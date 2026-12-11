@@ -140,6 +140,26 @@ const Actualizaciones = {
     else location.reload();
   },
 
+  /** Ventana «Novedades» (menú Esc → Guía): todas las versiones con sus cambios */
+  abrirVentana() {
+    const esc = (t) => UI.esc(String(t));
+    Ventana.abrir({
+      id: 'novedades', titulo: 'Novedades de Valdoria',
+      render: (c) => {
+        c.innerHTML = `<div class="novedades-ventana desplazable">
+          <p class="nv-actual">Estás jugando la <b>v${esc(CONFIG.VERSION_JUEGO)}</b>${this.nueva ? ` · <a href="#" data-nv="actualizar">ya hay una v${esc(this.nueva.version)}: actualizar</a>` : ''}</p>
+          ${(typeof NOVEDADES !== 'undefined' ? NOVEDADES : []).map((n, i) => `
+            <section class="nv-version ${i === 0 ? 'actual' : ''}">
+              <div class="nv-cab"><b>v${esc(n.version)}</b><span>«${esc(n.titulo)}»</span><small>${esc(n.fecha)}</small></div>
+              <ul>${n.cambios.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            </section>`).join('')}
+        </div>`;
+        const a = c.querySelector('[data-nv="actualizar"]');
+        if (a) a.onclick = (e) => { e.preventDefault(); this.actualizar(); };
+      }
+    });
+  },
+
   /* ----------------------- Novedades en la pantalla de carga ----------------------- */
   /** Última versión cuyas novedades ya se vieron en este navegador (null si es la primera vez) */
   versionVista() {
@@ -156,13 +176,15 @@ const Actualizaciones = {
   /** ¿El jugador ya había jugado una versión anterior? (no cuenta la primera vez) */
   recienActualizado() {
     const vista = this.versionVista();
-    return !!vista && this.comparar(CONFIG.VERSION_JUEGO, vista) > 0;
+    // Sin marca pero con partida guardada: jugaba antes de la v1.3.0, cuando aún no se guardaba la versión vista
+    if (!vista) return typeof Guardado !== 'undefined' && Guardado.existe();
+    return this.comparar(CONFIG.VERSION_JUEGO, vista) > 0;
   },
   /** Versiones que aún no ha visto (o solo la actual si es la primera vez) */
   pendientes() {
     const vista = this.versionVista();
     const lista = typeof NOVEDADES !== 'undefined' ? NOVEDADES : [];
-    if (!vista) return lista.slice(0, 1);
+    if (!vista) return this.recienActualizado() ? lista.slice(0, 3) : lista.slice(0, 1);
     const p = lista.filter(n => this.comparar(n.version, vista) > 0 && this.comparar(n.version, CONFIG.VERSION_JUEGO) <= 0);
     return p.length ? p : lista.slice(0, 1);
   }

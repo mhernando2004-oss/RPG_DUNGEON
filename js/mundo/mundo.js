@@ -61,9 +61,20 @@ const Mundo = {
     if (this.transicionando) return;
     this.transicionando = true;
     Audio.sonido('puerta');
-    await Paneles.fundido(() => {
-      this.cargarMapa(destino.mapa, destino.x, destino.y, destino.dir);
-    });
+    try {
+      await Paneles.fundido(() => {
+        this.cargarMapa(destino.mapa, destino.x, destino.y, destino.dir);
+      });
+    } catch (e) {
+      // Si un mapa falla al cargarse, se vuelve al Claro en vez de dejar la pantalla en negro
+      console.error('No se pudo cargar el mapa', destino.mapa, e);
+      this.transicionando = false;
+      if (destino.mapa !== 'claro') {
+        Notificaciones.mostrar('Algo ha fallado al cargar la zona. Te llevamos de vuelta al Claro.', 'aviso');
+        return this.cambiarZona({ mapa: 'claro', ...MAPAS.claro.puntos.frenteTorre, dir: 'abajo' });
+      }
+      return;
+    }
     Paneles.mostrarNombreZona(this.mapa.nombre, subtitulo || this.mapa.subtitulo);
     this.transicionando = false;
     if (typeof MapaMundo !== 'undefined') MapaMundo.alLlegar(destino.mapa);

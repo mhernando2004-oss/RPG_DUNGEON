@@ -122,7 +122,7 @@ const MapaZona = {
       else if (o.tipo === 'fuente') lista.push({ tipo: 'lugar', x: cx, y: cy, nombre: 'Fuente', menor: true });
       else if (o.tipo === 'imagen' && o.sprite === 'templo') lista.push({ tipo: 'lugar', x: cx, y: cy - 1, nombre: 'Templo de la Aurora', destacado: true });
       else if (o.tipo === 'hoguera' && !o.apagado) lista.push({ tipo: 'hoguera', x: cx, y: cy, nombre: 'Hoguera' });
-      else if (o.tipo === 'escalera') lista.push({ tipo: 'escalera', x: cx, y: cy + 0.5, nombre: 'Escalera' });
+      else if (o.tipo === 'escalera') lista.push({ tipo: 'escalera', x: cx, y: cy + 0.5, nombre: o.puertaCumbre ? 'Puerta de la Cumbre' : 'Escalera' });
       else if (o.tipo === 'portal') lista.push({ tipo: 'portal', x: cx, y: cy, nombre: 'Portal de salida' });
       else if (o.tipo === 'triportal') lista.push({ tipo: 'tp', x: cx, y: cy, id: o.tp, nombre: TRIPORTALES[o.tp].nombre });
       else if (o.tipo === 'borde' && o.destino) {

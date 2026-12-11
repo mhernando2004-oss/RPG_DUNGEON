@@ -33,8 +33,8 @@ const Torre = {
         const marca = (suelo = 'b') => { filas[y][x] = suelo; };
         if (c === 'E' && !ya.has('E')) {
           ya.add('E');
-          // Último piso: en lugar de escalera, una hoguera que se enciende al vencer al guardián
-          if (piso >= TORRE.pisosDisponibles) objetos.push({ tipo: 'hoguera', x: x + 0.5, y: y + 0.5, w: 1, h: 1, apagado: true, hogueraFinal: true });
+          // Último piso: la Puerta de la Cumbre (se abre al vencer al guardián y lleva a la hoguera)
+          if (piso >= TORRE.pisosDisponibles) objetos.push({ tipo: 'escalera', x, y, w: 2, h: 1, puertaCumbre: true, margen: [44, 9, 4] });
           else objetos.push({ tipo: 'escalera', x, y, w: 2, h: 1 });
         }
         if (c === 'S' && !ya.has('S')) { ya.add('S'); objetos.push({ tipo: 'portal', x, y, w: 2, h: 1 }); }
@@ -42,7 +42,12 @@ const Torre = {
         else if (c === 'j') { inicio = { x: x + 0.5, y: y + 0.6 }; marca(); }
         else if (c === 'g') { spawns.push({ x, y }); marca(); }
         else if (c === 'c') { cofres.push({ x, y }); marca(); }
-        else if (c === 'J') { enemigos.push({ id: jefe, x: x + 1, y: y + 0.9, jefe: true }); marca(); }
+        else if (c === 'J') {
+          // Si el guardián del último piso ya cayó, no vuelve a salir: la puerta queda abierta
+          const vencido = piso >= TORRE.pisosDisponibles && Juego.datos && Juego.datos.flags.guardianCumbreVencido;
+          if (!vencido) enemigos.push({ id: jefe, x: x + 1, y: y + 0.9, jefe: true });
+          marca();
+        }
         else if (c === 'p') { objetos.push({ tipo: 'pilar', x, y, w: 1, h: 1 }); marca(); }
         else if (c === 't') { objetos.push({ tipo: 'antorchaPared', x, y, w: 1, h: 1 }); filas[y][x] = 'M'; }
       }
@@ -137,12 +142,65 @@ const Torre = {
       return;
     }
     if (this.restantes() > 0) {
-      Notificaciones.mostrar('Una barrera bloquea la escalera. Quedan ' + this.restantes() + ' monstruos', 'aviso');
+      Notificaciones.mostrar(esc && esc.puertaCumbre ? 'La Puerta de la Cumbre no se abrirá mientras el guardián siga en pie' : 'Una barrera bloquea la escalera. Quedan ' + this.restantes() + ' monstruos', 'aviso');
       Audio.sonido('error');
       Mundo.empujarJugador(0, 14);
       return;
     }
+    if (esc && esc.puertaCumbre) return this.cruzarPuertaCumbre();
     await this.entrar(this.piso + 1);
+  },
+
+  /* ------------------- Final de la Prueba: la Cumbre y su hoguera ------------------- */
+  /** Tras vencer al guardián del piso 20: se cruza la puerta y se llega a la sala de la hoguera */
+  async cruzarPuertaCumbre() {
+    Accion.recogerTodo();
+    const i = MAPAS.cumbre.inicio;
+    await Mundo.cambiarZona({ mapa: 'cumbre', x: i.x, y: i.y, dir: 'arriba' }, 'Donde duerme la última hoguera');
+    setTimeout(() => {
+      if (Mundo.mapa && Mundo.mapa.id === 'cumbre') Notificaciones.mostrar('Acércate a la hoguera y pulsa E para encenderla', 'especial');
+    }, 1800);
+  },
+
+  /** Encender la hoguera de la Cumbre: cura, completa la Prueba y vuelve al Claro con el mundo abierto */
+  async encenderHogueraCumbre(fria) {
+    if (this._encendiendo || !Mundo.mapa || Mundo.mapa.id !== 'cumbre') return;
+    this._encendiendo = true;
+    try {
+      const mapa = Mundo.mapa;
+      const llama = mapa.objetos.find(o => o.hogueraCumbre);
+      if (fria) {
+        fria.oculto = true; delete fria.etiqueta; delete fria.accionInteraccion;
+        mapa.luces = mapa.luces.filter(l => !fria.luces.includes(l));
+        mapa.emisores = mapa.emisores.filter(em => !fria.emisores.includes(em));
+      }
+      if (llama) Objetos.encender(llama, mapa);
+      Audio.sonido('victoria');
+      Camara.temblor(5, 0.6);
+      if (llama) Accion.agregarTrazo({ tipo: 'onda', x: llama.px + 8 - 8, y: llama.py + 8 - 8, r: 90, color: '#f2c14e', t: 0, dur: 0.9, luz: 160 });
+      const jd = Juego.datos.jugador, t = Accion.stats();
+      jd.vida = t.vida; jd.mana = t.mana; HUD.actualizar();
+      HUD.anuncio('LA HOGUERA ARDE DE NUEVO', '#f08a24');
+      Tutorial.completado();
+      HUD.actualizar();
+      await Util.esperar(2200);
+      await Dialogo.empezar({ hablante: { nombre: 'La última hoguera', icono: 'estrella' }, inicio: 'a', nodos: { a: { texto: [
+        'La llama sube por el corazón de la Torre, piso a piso, hasta asomar por la cima. Desde aquí arriba se ve todo Valdoria despertando con el alba.',
+        'Abajo, en el Claro, alguien grita tu nombre. El camino del sur, el que lleva a Villa Aurora, ya no está cerrado.'
+      ], fin: true } } }, {});
+      await Util.esperar(300);
+      await Mundo.cambiarZona({ mapa: 'claro', ...MAPAS.claro.puntos.frenteTorre, dir: 'abajo' }, 'La Prueba ha terminado');
+      HUD.actualizar();
+      // Después de que se vaya el cartel con el nombre del Claro
+      setTimeout(() => {
+        HUD.anuncio('¡VILLA AURORA DESBLOQUEADA!', '#f2c14e');
+        Audio.sonido('nivel');
+        Notificaciones.mostrar('Ve por el camino del sur del Claro o usa la hoguera de la plaza para viajar', 'especial');
+      }, 4200);
+      Juego.guardar(true);
+    } finally {
+      this._encendiendo = false;
+    }
   },
 
   /** Salir de la Torre: portal, pergamino o derrota */
@@ -174,15 +232,15 @@ const Torre = {
   comprobarDespejado() {
     if (!this.dentro() || this.despejado || this.restantes() > 0) return;
     this.despejado = true;
-    const hoguera = Mundo.mapa.objetos.find(o => o.hogueraFinal);
-    if (hoguera) {
-      Objetos.encender(hoguera, Mundo.mapa);
-      hoguera.accionInteraccion = 'abrirMapaMundo';
-      hoguera.etiqueta = 'Descansar en la hoguera';
+    const puerta = Mundo.mapa.objetos.find(o => o.puertaCumbre);
+    if (puerta) {
+      Juego.datos.flags.guardianCumbreVencido = true;
       setTimeout(() => {
-        HUD.anuncio('Una hoguera se ha encendido al fondo de la sala', '#f08a24');
-        Notificaciones.mostrar('Acércate a la hoguera y pulsa E: se abrirá el mapa del mundo', 'especial');
-      }, 3000);
+        if (!this.dentro()) return;
+        HUD.anuncio('La Puerta de la Cumbre se ha abierto', '#f2c14e');
+        Audio.sonido('puerta');
+        Notificaciones.mostrar('Cruza la puerta dorada del fondo de la sala: arriba te espera la hoguera', 'especial');
+      }, 3200);
     } else Notificaciones.mostrar('¡Piso despejado! La escalera se ha abierto', 'exito');
     Eventos.emitir('pisoDespejado', { piso: this.piso });
   },

@@ -123,3 +123,45 @@ const TORRE = {
     'MMMMMMMMMMMMMMMMMMMMMM'
   ] }
 };
+
+/* =====================================================================
+   LA CUMBRE: sala a la que lleva la puerta del piso 20 tras vencer al
+   guardián. Tiene la última hoguera de la Prueba: al encenderla se
+   completa la Torre y se vuelve al Claro con Villa Aurora abierta.
+   ===================================================================== */
+MAPAS.cumbre = {
+  nombre: 'La Cumbre de la Torre',
+  subtitulo: 'Donde duerme la última hoguera',
+  ancho: 12, alto: 11,
+  exterior: false, relleno: 'M',
+  musica: 'torre',
+  ambiente: { oscuridad: 0.62 },
+  tema: { nombre: 'Cumbre de la Torre', suelo: '#5c5048', sueloOscuro: '#433a34', sueloClaro: '#72645a', muro: '#62544c', muroOscuro: '#433832', techo: '#120d0a', musgo: '#e8b050' },
+  inicio: { x: 6, y: 9.3, dir: 'arriba' },
+  tiles: [
+    'MMMMMMMMMMMM',
+    'MMMMMMMMMMMM',
+    'MMbbbbbbbbMM',
+    'MMbbbbbbbbMM',
+    'MMbbbbbbbbMM',
+    'MMbbb==bbbMM',
+    'MMbbb==bbbMM',
+    'MMbbb==bbbMM',
+    'MMbbb==bbbMM',
+    'MMbbb==bbbMM',
+    'MMMMMMMMMMMM'
+  ],
+  objetos: [
+    { tipo: 'antorchaPared', x: 3, y: 1, w: 1, h: 1 },
+    { tipo: 'antorchaPared', x: 8, y: 1, w: 1, h: 1 },
+    { tipo: 'pilar', x: 3, y: 3, w: 1, h: 1 },
+    { tipo: 'pilar', x: 8, y: 3, w: 1, h: 1 },
+    { tipo: 'pilar', x: 3, y: 7, w: 1, h: 1 },
+    { tipo: 'pilar', x: 8, y: 7, w: 1, h: 1 },
+    { tipo: 'imagen', sprite: 'cristal_6', x: 2, y: 2, w: 1, h: 1, brillo: true, colisionRel: [3, 8, 10, 7], luz: { radio: 30, color: '#ffb050', intensidad: 0.7, alto: 8 } },
+    { tipo: 'imagen', sprite: 'cristal_lado_6', x: 9, y: 2, w: 1, h: 1, espejo: true, brillo: true, colisionRel: [3, 8, 10, 7], luz: { radio: 30, color: '#ffb050', intensidad: 0.7, alto: 8 } },
+    // La hoguera: primero fría; al usarla se oculta y aparece la encendida
+    { tipo: 'hogueraFria', x: 5.5, y: 4, w: 1, h: 1, accionInteraccion: 'encenderHogueraCumbre', etiqueta: 'Encender la hoguera' },
+    { tipo: 'hoguera', x: 5.5, y: 4, w: 1, h: 1, apagado: true, hogueraCumbre: true }
+  ]
+};

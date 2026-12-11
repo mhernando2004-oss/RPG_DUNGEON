@@ -49,6 +49,7 @@ Object.assign(TIPOS_OBJETO, {
     margen: [30, 4, 2],
     dibujar(ctx, o, x, y) {
       const w = o.w * 16;
+      if (o.puertaCumbre) return TIPOS_OBJETO.escalera.dibujarPuertaCumbre(ctx, o, x, y, w);
       // arco en el muro
       r(ctx, x - 2, y - 28, w + 4, 30, P.contorno);
       r(ctx, x, y - 26, w, 28, '#0b0912');
@@ -65,7 +66,52 @@ Object.assign(TIPOS_OBJETO, {
       r(ctx, x - 4, y - 28, 1, 44, '#6a6780'); r(ctx, x + w, y - 28, 1, 44, '#6a6780');
       Pixel.texto(ctx, 'UP', x + w / 2 - 3, y - 22, '#8c89a3');
     },
+    /** Piso 20: gran puerta de piedra con un sol tallado (lleva a la hoguera de la Cumbre) */
+    dibujarPuertaCumbre(ctx, o, x, y, w) {
+      r(ctx, x - 7, y - 36, w + 14, 52, P.contorno);
+      r(ctx, x - 6, y - 35, w + 12, 51, '#5e5048');
+      r(ctx, x - 6, y - 35, w + 12, 1, '#8f7c68'); r(ctx, x - 6, y - 35, 1, 51, '#7a6a5a');
+      for (let i = 0; i < 5; i++) r(ctx, x - 6, y - 26 + i * 9, 5, 1, '#463a34'), r(ctx, x + w + 1, y - 22 + i * 9, 5, 1, '#463a34');
+      Pixel.elipse(ctx, x + w / 2, y - 26, w / 2 + 2, 7, P.contorno);
+      Pixel.elipse(ctx, x + w / 2, y - 25, w / 2, 6, '#0b0912');
+      r(ctx, x - 1, y - 26, w + 2, 42, P.contorno);
+      r(ctx, x, y - 25, w, 41, '#0b0912');
+      // escalones dorados que suben hacia la luz
+      for (let i = 0; i < 6; i++) {
+        const sy = y + 11 - i * 5, inset = i * 1.5;
+        r(ctx, x + inset, sy, w - inset * 2, 4, Util.mezclar('#8a6a3a', '#1b1410', i / 6));
+        r(ctx, x + inset, sy, w - inset * 2, 1, Util.mezclar('#d8a850', '#1b1410', i / 6));
+      }
+      // sol tallado sobre el arco
+      const cx = x + w / 2, cy = y - 31;
+      for (let a = 0; a < 8; a++) { const ang = a / 8 * Math.PI * 2; r(ctx, Math.round(cx + Math.cos(ang) * 6), Math.round(cy + Math.sin(ang) * 4), 1, 1, '#c9a050'); }
+      Pixel.elipse(ctx, cx, cy, 3, 3, '#e8c060'); r(ctx, cx - 1, cy - 1, 2, 2, '#fff0b0');
+    },
     animar(ctx, o, x, y, t) {
+      if (o.puertaCumbre) {
+        const w = o.w * 16;
+        if (Torre.restantes() > 0) {
+          // Cerrada: dos hojas de madera con herrajes y un sello rojo que late
+          r(ctx, x, y - 25, w, 41, '#3a2618');
+          for (let i = 0; i < 5; i++) r(ctx, x, y - 21 + i * 8, w, 1, '#24170e');
+          r(ctx, x + w / 2 - 1, y - 25, 2, 41, '#1a100a');
+          r(ctx, x, y - 17, w, 2, '#4a4858'); r(ctx, x, y + 7, w, 2, '#4a4858');
+          r(ctx, x, y - 17, w, 1, '#6a6780'); r(ctx, x, y + 7, w, 1, '#6a6780');
+          const a = 0.55 + Math.sin(t * 3) * 0.3;
+          Pixel.elipse(ctx, x + w / 2, y - 6, 5, 5, `rgba(255,80,40,${a})`);
+          Pixel.elipse(ctx, x + w / 2, y - 6, 2, 2, `rgba(255,210,150,${a})`);
+          return;
+        }
+        // Abierta: luz dorada que sale de dentro y motas que suben
+        const a = 0.42 + Math.sin(t * 2.5) * 0.14;
+        ctx.fillStyle = `rgba(255,206,110,${a})`; ctx.fillRect(x + 1, y - 25, w - 2, 41);
+        ctx.fillStyle = `rgba(255,246,214,${a + 0.2})`; ctx.fillRect(x + w / 2 - 3, y - 25, 6, 41);
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = 'rgba(255,240,190,0.85)';
+          ctx.fillRect(x + 2 + ((i * 7 + Math.floor(t * 3)) % (w - 4)), Math.floor(y + 14 - ((t * 14 + i * 6) % 40)), 1, 2);
+        }
+        return;
+      }
       if (Torre.restantes() <= 0 && !o.sellada) {
         // brillo dorado: la escalera está abierta
         const a = 0.25 + Math.sin(t * 3) * 0.15;
@@ -82,7 +128,7 @@ Object.assign(TIPOS_OBJETO, {
       }
     },
     colision: () => [],
-    luces: (o, x, y) => [{ x: x + o.w * 8, y: y - 8, radio: 36, intensidad: 0.7, color: '#a58bff' }]
+    luces: (o, x, y) => [{ x: x + o.w * 8, y: y - 8, radio: o.puertaCumbre ? 48 : 36, intensidad: o.puertaCumbre ? 0.9 : 0.7, color: o.puertaCumbre ? '#f2b04e' : '#a58bff' }]
   },
 
   portal: {

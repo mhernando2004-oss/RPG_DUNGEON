@@ -48,8 +48,7 @@ const Tutorial = {
     if (d.flags.tutorialCompletado) return;
     d.flags.tutorialCompletado = true;
     setTimeout(() => {
-      HUD.anuncio('¡TUTORIAL COMPLETADO! El mundo exterior te espera.', '#e2ba5e');
-      Notificaciones.mostrar('Has superado el tutorial (pisos 1-20). Usa la hoguera para viajar.', 'especial');
+      Notificaciones.mostrar('Has superado la Prueba de la Torre (pisos 1-20). Ya puedes viajar con las hogueras.', 'especial');
       HUD.actualizar();
     }, 2500);
   }

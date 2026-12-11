@@ -1,4 +1,4 @@
-# Valdoria: Ceniza y Alba · v1.3.1
+# Valdoria: Ceniza y Alba · v1.3.2
 
 *(antes «La Torre de los Cien Pisos»: la Torre es ahora solo el prólogo del juego)*
 
@@ -31,6 +31,13 @@ después se entra directamente donde lo dejaste. La partida se guarda sola en `l
 | Mapa de la zona y del mundo (triportales) · Pausa | M · Esc | Tocar el minimapa · ⚙ |
 
 ## Qué hay en el juego
+- **v1.3.2 · La cima de la Prueba:** arreglado el piso 20, que se quedaba en negro (la hoguera estaba en media
+  casilla y la vista isométrica fallaba al construir el mapa; además el fundido ya nunca se queda en negro si una zona
+  falla: te devuelve al Claro). Nuevo final de la Torre: el Señor de las Cenizas guarda la **Puerta de la Cumbre**
+  (sellada con un sello rojo); al vencerlo se abre con luz dorada, la cruzas y llegas a **La Cumbre de la Torre**, donde
+  enciendes la última hoguera: te cura, completa la Prueba y te devuelve al Claro con **Villa Aurora desbloqueada**.
+  Si sales antes de encenderla, el guardián no vuelve a salir. Menú (Esc) → Guía → **Novedades** con todas las
+  versiones. Los que jugaban antes de la v1.3.0 también ven «¡NUEVO!» en la pantalla de carga.
 - **v1.3.1 · La Torre, más amable:** rebaja grande de la Torre, que a partir del piso 11 era casi imposible
   (hacían falta ~60 golpes por monstruo). Vida de los monstruos ×1,6 en vez de ×3,2 y +6 % por piso en vez de +38 %;
   defensa +5 % por piso; daño ×0,85 y +3 % por piso; atacan y corren a velocidad normal; menos grupos y más pequeños;
